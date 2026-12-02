@@ -1,0 +1,1143 @@
+{
+  "app": {
+    "name": "Graft",
+    "description": "证书签发与分发",
+    "wordmark": "graft",
+    "wordmarkShort": "g",
+    "badge": "PKI"
+  },
+  "common": {
+    "close": "关闭",
+    "cancel": "取消",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyManually": "剪贴板不可用。文本已选中，请按 Ctrl+C 或 ⌘C。",
+    "loading": "加载中",
+    "clearSearch": "清除搜索"
+  },
+  "errors": {
+    "generic": "请求失败，请重试。",
+    "codes": {
+      "NETWORK": "Graft 服务器无响应。请检查网络连接后重试。",
+      "SERVER": "Graft 服务器返回错误。请查看服务器日志后重试。",
+      "UNAUTHORIZED": "会话已结束，请重新登录。",
+      "FORBIDDEN": "当前角色无权执行此操作。",
+      "RATE_LIMITED": "请求过于频繁，请稍后再试。",
+      "IN_USE": "仍有证书在使用此记录。请先迁移或删除这些证书。",
+      "INVALID_CREDENTIALS": "密码不正确。"
+    }
+  },
+  "time": {
+    "seconds": "{value} 秒",
+    "minutes": "{value} 分钟",
+    "hours": "{value} 小时",
+    "days": "{value} 天",
+    "now": "刚刚",
+    "ago": "{value}前",
+    "in": "{value}后"
+  },
+  "problem": {
+    "unreachable": {
+      "title": "无法连接 Graft 服务器",
+      "body": "控制台无法访问 API。请确认服务器正在运行，且 GRAFT_SERVER_URL 指向正确地址。"
+    },
+    "loadFailed": {
+      "title": "页面加载失败",
+      "body": "服务器返回错误或停止响应。请查看服务器日志后重试。"
+    },
+    "notFound": {
+      "title": "未找到",
+      "body": "该记录不存在或已被删除。"
+    },
+    "home": "返回概览",
+    "retry": "重试"
+  },
+  "nav": {
+    "main": "主导航",
+    "menu": "菜单",
+    "breadcrumb": "路径导航",
+    "searchPlaceholder": "搜索证书、主机…",
+    "skip": "跳到正文",
+    "attention": "{count, plural, other {# 项需要处理}}",
+    "account": "{name} 的账户菜单",
+    "access": "访问设置",
+    "signOut": "退出登录",
+    "overview": "概览",
+    "certificates": "证书",
+    "hosts": "主机",
+    "providers": "提供方",
+    "audit": "审计日志",
+    "settings": "设置",
+    "tokens": "令牌",
+    "issuers": "签发方",
+    "dns": "DNS 提供商",
+    "segments": {
+      "certificates": "证书",
+      "hosts": "主机",
+      "providers": "提供方",
+      "audit": "审计日志",
+      "settings": "设置",
+      "new": "新建",
+      "tokens": "令牌",
+      "issuers": "签发方",
+      "dns": "DNS 提供商",
+      "general": "通用",
+      "renewal": "续期",
+      "access": "访问",
+      "notifications": "通知",
+      "system": "系统"
+    }
+  },
+  "palette": {
+    "hints": {
+      "navigate": "移动",
+      "select": "打开",
+      "close": "关闭",
+      "back": "返回"
+    },
+    "title": "命令面板",
+    "placeholder": "跳转到证书、主机或域名",
+    "renewPlaceholder": "选择要续期的证书",
+    "empty": "无匹配结果。",
+    "actions": "操作",
+    "requestCertificate": "申请证书",
+    "addHost": "添加主机",
+    "renewEllipsis": "续期证书…",
+    "copyPull": "复制拉取命令",
+    "pages": "页面",
+    "renew": "续期",
+    "renewStarted": "已开始续期 {name}",
+    "pullCopied": "拉取命令已复制",
+    "pullManual": "请在主机上运行：{command}",
+    "renewTitle": "续期证书",
+    "renewDescription": "立即为 {name} 申请新版本。公共 CA 会将此次请求计入速率限制。",
+    "renewConfirm": "立即续期"
+  },
+  "secret": {
+    "copy": "复制"
+  },
+  "fingerprint": {
+    "expand": "显示完整值",
+    "collapse": "收起",
+    "copy": "复制完整值"
+  },
+  "expiry": {
+    "notIssued": "未签发",
+    "revoked": "已吊销",
+    "expiredShort": "已过期",
+    "summary": "签发于 {issued}，到期于 {expires}。剩余：{remaining}。",
+    "issued": "签发",
+    "renews": "续期",
+    "expires": "到期"
+  },
+  "status": {
+    "valid": "有效",
+    "expiring": "即将到期",
+    "expired": "已过期",
+    "pending": "处理中",
+    "failed": "失败",
+    "revoked": "已吊销",
+    "none": "未签发"
+  },
+  "sync": {
+    "in_sync": "已同步",
+    "behind": "落后",
+    "apply_failed": "应用失败",
+    "silent": "失联",
+    "never_seen": "从未上线"
+  },
+  "environment": {
+    "production": "生产",
+    "staging": "测试",
+    "local": "本地"
+  },
+  "challenge": {
+    "dns-01": "DNS-01",
+    "http-01": "HTTP-01",
+    "local": "本地签发"
+  },
+  "keyType": {
+    "ec-p256": "ECDSA P-256",
+    "ec-p384": "ECDSA P-384",
+    "rsa-2048": "RSA 2048",
+    "rsa-4096": "RSA 4096"
+  },
+  "issuerKind": {
+    "local_ca": "本地 CA",
+    "letsencrypt_prod": "Let's Encrypt",
+    "letsencrypt_staging": "Let's Encrypt 测试环境",
+    "zerossl": "ZeroSSL",
+    "custom_acme": "自定义 ACME"
+  },
+  "providerType": {
+    "cloudflare": "Cloudflare",
+    "route53": "Amazon Route 53",
+    "alidns": "阿里云 DNS",
+    "webhook": "Webhook",
+    "manual": "手动"
+  },
+  "tokenType": {
+    "enrollment": "注册",
+    "host": "主机",
+    "api": "API"
+  },
+  "pullEvent": {
+    "enroll": "注册",
+    "pull": "拉取",
+    "not_modified": "未变化",
+    "deploy_ok": "部署成功",
+    "deploy_error": "部署失败",
+    "hook_ok": "钩子通过",
+    "hook_error": "钩子失败",
+    "heartbeat": "签到"
+  },
+  "versionStatus": {
+    "active": "当前",
+    "superseded": "已替换",
+    "revoked": "已吊销",
+    "expired": "已过期"
+  },
+  "revokeReason": {
+    "unspecified": "未指定",
+    "key_compromise": "私钥泄露",
+    "superseded": "已被替换",
+    "cessation_of_operation": "停止使用"
+  },
+  "role": {
+    "admin": "管理员",
+    "operator": "操作员",
+    "viewer": "只读用户"
+  },
+  "san": {
+    "wildcard": "通配符",
+    "tester": "是否覆盖该主机名？",
+    "placeholder": "api.example.com",
+    "covered": "{hostname} 由 {san} 覆盖。",
+    "notCovered": "此证书不覆盖 {hostname}。",
+    "wildcardRule": "通配符只覆盖一级标签：*.example.com 覆盖 api.example.com，但不覆盖 example.com 或 a.b.example.com。"
+  },
+  "chain": {
+    "role": {
+      "leaf": "叶证书",
+      "intermediate": "中间证书",
+      "root": "根证书"
+    },
+    "earliest": "最先到期",
+    "copyPem": "复制 PEM",
+    "download": "下载",
+    "issuer": "颁发者",
+    "validity": "有效期",
+    "range": "{from} 至 {to}",
+    "key": "密钥",
+    "serial": "序列号",
+    "sha256": "SHA-256",
+    "problems": {
+      "issuerMismatch": "颁发者与链中的下一张证书不匹配。",
+      "expired": "此证书已过期。",
+      "notYetValid": "此证书尚未生效。"
+    }
+  },
+  "live": {
+    "connecting": "连接中",
+    "live": "实时",
+    "reconnecting": "重新连接中",
+    "staleSince": "数据停留在 {time} UTC",
+    "offline": "离线",
+    "connected": "已连接",
+    "stream": {
+      "title": "实时事件流",
+      "connecting": "正在建立来自 Graft 服务器的事件流。",
+      "live": "服务器会在此推送证书和主机的变更，页面将自动刷新。",
+      "reconnecting": "事件流已中断，正在重试；当前数据可能滞后。",
+      "stale": "无法连接服务器，当前数据可能已过时。",
+      "server": "服务器",
+      "lastEvent": "最近事件",
+      "time": "{time} UTC"
+    }
+  },
+  "login": {
+    "title": "登录",
+    "identifier": "用户名或邮箱",
+    "password": "密码",
+    "submit": "登录",
+    "invalid": "登录失败。请检查用户名和密码。",
+    "unreachable": "Graft 服务器无响应，请稍后重试。",
+    "rateLimited": "尝试次数过多，请在 {time} 后重试。",
+    "insecure": "当前页面通过明文 HTTP 提供，密码和会话可能在网络中被读取。请为 Graft 启用 HTTPS。"
+  },
+  "setup": {
+    "title": "初始化 Graft",
+    "intro": "创建首个管理员，并设置主机访问本实例的地址。",
+    "fields": {
+      "username": "用户名",
+      "email": "邮箱",
+      "password": "密码",
+      "publicUrl": "公开地址"
+    },
+    "errors": {
+      "username": "请使用 2 至 64 个字母、数字、点、下划线或连字符。",
+      "email": "请输入有效的邮箱地址。",
+      "password": "请使用 8 至 128 个字符。",
+      "publicUrl": "请输入完整地址，例如 https://graft.example.com。"
+    },
+    "publicUrlHint": "安装命令使用此地址，主机必须能够访问。",
+    "localCa": "创建本地 CA",
+    "localCaHint": "添加用于内部域名的 Graft Local CA 签发方，无需 DNS 提供商。",
+    "submit": "创建管理员"
+  },
+  "overview": {
+    "title": "概览",
+    "summary": {
+      "certificates": "证书",
+      "valid": "有效",
+      "expiring": "即将到期",
+      "expired": "已过期",
+      "failing": "失败",
+      "hosts": "主机",
+      "inSync": "已同步",
+      "attention": "需要处理"
+    },
+    "onboarding": {
+      "title": "开始使用",
+      "done": "已完成",
+      "todo": "待完成",
+      "issuer": {
+        "title": "添加签发方",
+        "hint": "用于签发证书的 ACME 账户或本地 CA。",
+        "action": "添加签发方"
+      },
+      "dns": {
+        "title": "添加 DNS 提供商",
+        "hint": "DNS-01 与通配符证书需要。使用本地 CA 时可跳过。",
+        "action": "添加提供商"
+      },
+      "certificate": {
+        "title": "申请证书",
+        "hint": "选择域名、签发方和验证方式。",
+        "action": "申请证书"
+      },
+      "host": {
+        "title": "注册主机",
+        "hint": "在需要证书的机器上运行一条命令。",
+        "action": "添加主机"
+      }
+    },
+    "attention": {
+      "title": "需要处理",
+      "none": "没有需要处理的事项。",
+      "nextRenewal": "下次续期",
+      "next": "下一步",
+      "retry": "重试",
+      "view": "查看",
+      "retryStarted": "已开始续期",
+      "severity": {
+        "critical": "严重",
+        "warning": "警告"
+      },
+      "reason": {
+        "renewal_failed": "续期失败",
+        "renew_failed": "续期失败",
+        "issuance_failed": "签发失败",
+        "certificate_failed": "订单失败",
+        "expired": "证书已过期",
+        "certificate_expired": "证书已过期",
+        "expiring": "证书即将到期",
+        "certificate_expiring": "证书即将到期",
+        "apply_failed": "应用失败",
+        "host_apply_failed": "应用失败",
+        "silent": "近期未签到",
+        "host_silent": "近期未签到",
+        "behind": "仍持有旧版本",
+        "host_behind": "仍持有旧版本",
+        "never_seen": "从未签到",
+        "host_never_seen": "从未签到"
+      }
+    },
+    "horizon": {
+      "title": "未来 90 天",
+      "today": "今天",
+      "offset": "+{days} 天",
+      "expiresOn": "{date} 到期",
+      "tick": "{name} 于 {date} 到期",
+      "cluster": "此日期附近有 {count, plural, other {# 张证书}}到期",
+      "empty": "未来 90 天内没有到期的证书。"
+    },
+    "certificates": {
+      "title": "证书",
+      "viewAll": "查看全部",
+      "empty": "还没有证书。",
+      "request": "申请证书",
+      "unavailable": "证书列表未能加载。"
+    },
+    "hosts": {
+      "title": "主机",
+      "viewAll": "查看全部",
+      "empty": "还没有主机。",
+      "add": "添加主机",
+      "granted": "{count, plural, other {# 张证书}}",
+      "unavailable": "主机列表未能加载。"
+    },
+    "activity": {
+      "title": "最近活动",
+      "open": "打开审计日志",
+      "empty": "还没有活动记录。"
+    }
+  },
+  "certificates": {
+    "title": "证书",
+    "request": "申请证书",
+    "empty": "还没有证书。",
+    "search": "搜索名称、SAN、序列号或指纹",
+    "filters": {
+      "allStatuses": "全部状态",
+      "allIssuers": "全部签发方",
+      "allChallenges": "全部验证方式"
+    },
+    "showing": "{shown} / {total}",
+    "noMatch": "没有符合筛选条件的证书。",
+    "clearFilters": "清除筛选",
+    "keys": {
+      "search": "搜索",
+      "move": "移动",
+      "open": "打开",
+      "create": "申请"
+    },
+    "columns": {
+      "status": "状态",
+      "name": "名称",
+      "issuer": "签发方",
+      "challenge": "验证方式",
+      "lifetime": "生命周期",
+      "hosts": "主机",
+      "lastRenewed": "上次续期"
+    },
+    "moreNames": "+{count}",
+    "hostsSynced": "{total, plural, other {# 台主机}}中有 {synced} 台已同步",
+    "never": "从未"
+  },
+  "request": {
+    "title": "申请证书",
+    "noIssuers": "尚未配置签发方。",
+    "addIssuer": "添加签发方",
+    "names": {
+      "title": "域名",
+      "label": "使用者可选名称（SAN）",
+      "hint": "输入域名后按回车，或粘贴列表。第一个名称为主域名。",
+      "placeholder": "example.com, *.example.com",
+      "primary": "主域名",
+      "remove": "移除 {name}",
+      "problems": {
+        "invalid": "不是有效的域名",
+        "wildcard": "通配符只能作为完整的第一级标签",
+        "ipNeedsLocal": "IP 地址需要本地 CA 签发方",
+        "singleLabelNeedsLocal": "单标签名称需要本地 CA 签发方"
+      }
+    },
+    "displayName": "显示名称",
+    "displayNameHint": "选填，默认使用主域名。",
+    "issuer": {
+      "title": "签发方",
+      "label": "签发方",
+      "placeholder": "选择签发方",
+      "staging": "测试环境证书不受浏览器或客户端信任。"
+    },
+    "challenge": {
+      "title": "验证方式",
+      "local": "本地 CA 直接签发，不进行域名验证。",
+      "dnsHint": "通过 DNS 提供商发布 TXT 记录。",
+      "httpHint": "CA 通过 80 端口读取验证令牌，每个域名都必须指向 Graft。",
+      "wildcard": "不可用：CA 只能通过 DNS 验证通配符域名。"
+    },
+    "provider": {
+      "label": "DNS 提供商",
+      "placeholder": "选择 DNS 提供商",
+      "matched": "已根据域区匹配自动选择。",
+      "add": "添加 DNS 提供商",
+      "uncovered": "该提供商的域区不包含：{names}",
+      "manual": "手动提供商需要自行发布每条 TXT 记录。"
+    },
+    "options": {
+      "title": "密钥与续期",
+      "keyType": "密钥类型",
+      "validity": "有效天数",
+      "validityHint": "1 至 825 天。",
+      "autoRenew": "自动续期",
+      "issueNow": "立即签发"
+    },
+    "hosts": {
+      "title": "主机",
+      "hint": "只有选中的主机可以拉取此证书及其私钥。",
+      "empty": "尚未注册主机，可稍后授权。"
+    },
+    "errors": {
+      "namesRequired": "请至少添加一个名称。",
+      "namesInvalid": "请修正或移除标记为无效的名称。",
+      "issuer": "请选择签发方。",
+      "provider": "DNS-01 需要选择 DNS 提供商。",
+      "validity": "请输入 1 至 825 之间的整数。"
+    },
+    "requested": "已提交证书申请",
+    "saved": "证书已保存",
+    "submit": "申请证书",
+    "save": "仅保存，暂不签发",
+    "cancel": "取消"
+  },
+  "certificate": {
+    "actions": {
+      "renew": "立即续期",
+      "issue": "立即签发",
+      "copyPull": "复制拉取命令",
+      "copyApiRequest": "复制 API 请求",
+      "more": "更多操作",
+      "downloadFullchain": "下载完整证书链",
+      "manageHosts": "管理主机",
+      "revoke": "吊销",
+      "delete": "删除",
+      "blocked": {
+        "readOnly": "当前角色无法续期证书。",
+        "pending": "已有订单正在处理。",
+        "retryAfter": "触发速率限制，请在 {time} 后重试。",
+        "rateLimited": "受 CA 速率限制，请在 {time} 后重试。"
+      },
+      "renewStarted": "已开始续期",
+      "copied": "命令已复制",
+      "copyManually": "请复制此命令：{command}",
+      "deleted": "证书已删除",
+      "deleteDialog": {
+        "title": "删除证书",
+        "description": "删除 {name} 及其保存的版本和密钥。{count, plural, =0 {没有主机在使用。} other {# 台主机将失去访问权限。}}删除不等于吊销。",
+        "confirm": "删除证书"
+      },
+      "revokeDialog": {
+        "title": "吊销证书",
+        "description": "吊销后无法撤销。{count, plural, =0 {没有主机持有此证书。} other {影响 # 台主机。}}",
+        "reason": "原因",
+        "type": "输入 <mono>{domain}</mono> 以确认",
+        "confirm": "吊销证书",
+        "done": "证书已吊销"
+      },
+      "hostsDialog": {
+        "title": "管理主机",
+        "description": "选中的主机可以拉取此证书及其私钥。",
+        "empty": "尚未注册主机。",
+        "confirm": "保存授权",
+        "done": "授权已保存"
+      }
+    },
+    "failure": {
+      "title": "续期失败",
+      "issueTitle": "签发失败",
+      "attempts": "{count, plural, other {已尝试 # 次}}",
+      "occurred": "上次失败",
+      "nextRetry": "下次重试",
+      "noRetry": "未安排重试",
+      "raw": "ACME 问题文档",
+      "cause": {
+        "dns": "CA 无法查到或解析验证记录。请检查 DNS 提供商和域区委派。",
+        "connection": "CA 无法连接验证目标。请确认 80 端口可访问。",
+        "unauthorized": "验证响应不匹配。请确认域名指向预期的服务器或域区。",
+        "incorrectResponse": "验证响应不正确。请确认域名指向预期的服务器或域区。",
+        "rateLimited": "已达到 CA 速率限制，请等待下次重试。",
+        "caa": "CAA 记录禁止此 CA 为该域名签发。请更新 CAA 记录。",
+        "rejectedIdentifier": "CA 拒绝为其中某个名称签发证书。",
+        "malformed": "CA 认为请求格式有误。请查看问题文档。",
+        "serverInternal": "CA 报告内部错误，下次重试可能成功。",
+        "tls": "与验证目标的 TLS 握手失败。",
+        "badCSR": "CA 拒绝了签名请求。请检查密钥类型和名称。"
+      }
+    },
+    "lifetime": {
+      "none": "尚未签发任何版本。",
+      "pending": "首个版本正在签发。",
+      "issued": "签发",
+      "expires": "到期",
+      "revoked": "已吊销",
+      "expired": "已过期 {value}",
+      "remaining": "剩余 {value}",
+      "autoRenewOff": "自动续期已关闭",
+      "renewalDue": "已到续期时间",
+      "renews": "预计 {date} 续期"
+    },
+    "hosts": {
+      "empty": "没有主机可以拉取此证书。",
+      "none": "无",
+      "version": "v{number}",
+      "never": "从未",
+      "exit": "退出码 {code}",
+      "columns": {
+        "host": "主机",
+        "sync": "同步",
+        "applied": "已应用",
+        "pulled": "已拉取",
+        "lastPull": "上次拉取",
+        "hook": "重载钩子"
+      }
+    },
+    "versions": {
+      "empty": "还没有版本。",
+      "columns": {
+        "version": "版本",
+        "serial": "序列号",
+        "sha256": "SHA-256",
+        "issued": "签发",
+        "expires": "到期",
+        "status": "状态"
+      }
+    },
+    "properties": {
+      "name": "名称",
+      "serial": "序列号",
+      "sha256": "SHA-256",
+      "key": "密钥",
+      "issuer": "签发方",
+      "challenge": "验证方式",
+      "provider": "提供商",
+      "autoRenew": "自动续期",
+      "on": "开启",
+      "off": "关闭",
+      "lifetime": "有效期",
+      "days": "{count, plural, other {# 天}}",
+      "created": "创建时间",
+      "id": "ID"
+    },
+    "sections": {
+      "lifetime": "生命周期",
+      "names": "域名",
+      "chain": "证书链",
+      "hosts": "主机",
+      "versions": "版本",
+      "activity": "活动"
+    },
+    "chainEmpty": "首个版本签发后显示证书链。",
+    "activityEmpty": "没有活动记录。"
+  },
+  "hosts": {
+    "title": "主机",
+    "add": "添加主机",
+    "empty": "还没有主机。",
+    "search": "搜索名称、IP 或标签",
+    "allStates": "全部同步状态",
+    "showing": "{shown} / {total}",
+    "noMatch": "没有符合筛选条件的主机。",
+    "clearFilters": "清除筛选",
+    "certificatesSynced": "{total, plural, other {# 张证书}}中有 {synced} 张已同步",
+    "never": "从未",
+    "columns": {
+      "sync": "同步",
+      "name": "名称",
+      "certificates": "证书",
+      "version": "CLI 版本",
+      "lastSeen": "上次签到",
+      "ip": "IP"
+    }
+  },
+  "grants": {
+    "empty": "还没有可授权的证书。",
+    "search": "搜索证书",
+    "pinned": "固定到版本",
+    "unpin": "跟随当前版本"
+  },
+  "enroll": {
+    "title": "添加主机",
+    "name": "主机名称",
+    "nameHint": "用于标识这台机器，通常使用其主机名。",
+    "nameRequired": "请输入主机名称。",
+    "labels": "标签",
+    "labelsHint": "选填，用逗号分隔。",
+    "grants": "证书授权",
+    "grantsHint": "主机只能拉取在此选中的证书。",
+    "submit": "创建主机和令牌",
+    "cancel": "取消",
+    "openHost": "打开主机",
+    "runTitle": "在主机上运行",
+    "noToken": "服务器未返回注册令牌。请在主机页面重新签发。",
+    "notice": "一次性使用。{remaining} 后过期。仅显示一次。",
+    "noticeNoExpiry": "一次性使用。仅显示一次。",
+    "expired": "注册令牌在使用前已过期。",
+    "reissue": "签发新令牌",
+    "spent": "注册令牌已被使用，无法再用于注册主机。",
+    "leaveWarning": "注册令牌尚未复制，之后无法再次显示。确定离开此页面？",
+    "commands": {
+      "shell": "Shell",
+      "docker": "Docker",
+      "systemd": "systemd",
+      "manual": "手动",
+      "shellHint": "从本实例下载安装脚本并注册主机。",
+      "dockerHint": "Graft 未发布镜像。请将 GRAFT_CLI_IMAGE 设为可运行 CLI 的镜像。文件保存在 /etc/graft。",
+      "systemdEnroll": "1. 以 root 身份注册主机。",
+      "systemdUnits": "2. 安装每 5 分钟拉取一次的定时器。",
+      "download": "1. 下载安装脚本。",
+      "verify": "2. 校验文件摘要。",
+      "verifyHint": "在 macOS 上将 sha256sum 替换为 shasum -a 256。",
+      "noChecksum": "无法获取安装脚本，因此没有可用的校验值。运行前请检查脚本内容。",
+      "inspect": "3. 阅读脚本。",
+      "run": "4. 运行脚本。"
+    },
+    "progress": {
+      "waiting": "等待主机",
+      "enrolled": "已注册",
+      "pulled": "已拉取",
+      "applied": "已应用",
+      "state": {
+        "done": "已完成",
+        "current": "进行中",
+        "upcoming": "未开始",
+        "failed": "失败"
+      },
+      "noGrants": "没有授权任何证书，因此无需拉取。",
+      "unissued": "等待签发：{names}",
+      "hookFailed": "{name} 的重载钩子以退出码 {code} 结束。"
+    },
+    "namePlaceholder": "edge-fra-01"
+  },
+  "tokens": {
+    "title": "令牌",
+    "create": "创建令牌",
+    "empty": "没有令牌。",
+    "never": "从未",
+    "noExpiry": "永不过期",
+    "rotate": "轮换",
+    "revoke": "吊销",
+    "rotated": "令牌已轮换",
+    "revoked": "令牌已吊销",
+    "allTypes": "全部类型",
+    "allHosts": "全部主机",
+    "columns": {
+      "prefix": "前缀",
+      "type": "类型",
+      "host": "主机",
+      "scope": "权限范围",
+      "created": "创建时间",
+      "lastUsed": "上次使用",
+      "expires": "过期时间",
+      "actions": "操作"
+    },
+    "state": {
+      "active": "有效",
+      "revoked": "已吊销",
+      "spent": "已使用",
+      "expired": "已过期"
+    },
+    "rotateDialog": {
+      "title": "轮换令牌",
+      "description": "吊销 {prefix}… 并签发替代令牌。安装新令牌前，主机无法拉取证书。",
+      "confirm": "轮换令牌"
+    },
+    "revokeDialog": {
+      "title": "吊销令牌",
+      "description": "{prefix}… 将立即失效，且无法撤销。",
+      "confirm": "吊销令牌"
+    },
+    "createDialog": {
+      "title": "创建令牌",
+      "confirm": "创建令牌",
+      "type": "类型",
+      "hint": {
+        "enrollment": "一次性短期令牌，主机用它换取自己的令牌。",
+        "host": "允许一台主机拉取已授权的证书。",
+        "api": "拥有管理 API 的完整权限，请像密码一样保管。"
+      },
+      "host": "主机",
+      "hostPlaceholder": "选择主机",
+      "noHosts": "还没有主机",
+      "label": "备注",
+      "expiry": "有效期",
+      "expires": {
+        "default": "服务器默认值",
+        "day": "1 天",
+        "month": "30 天",
+        "quarter": "90 天",
+        "year": "1 年",
+        "never": "永不过期"
+      }
+    },
+    "issued": {
+      "title": "新令牌",
+      "done": "完成",
+      "notice": "仅显示一次。请立即复制并妥善保存。",
+      "enrollmentNotice": "一次性短期令牌，仅显示一次。",
+      "leaveWarning": "令牌尚未复制，之后无法再次显示。确定关闭？"
+    }
+  },
+  "host": {
+    "never": "从未",
+    "actions": {
+      "enroll": "注册命令",
+      "edit": "编辑",
+      "revoke": "撤销访问",
+      "delete": "删除",
+      "grants": "编辑授权"
+    },
+    "sections": {
+      "certificates": "已授权证书",
+      "tokens": "令牌",
+      "events": "最近事件"
+    },
+    "grants": {
+      "empty": "此主机没有任何证书授权。",
+      "columns": {
+        "certificate": "证书",
+        "state": "状态",
+        "expected": "期望版本",
+        "pulled": "已拉取",
+        "applied": "已应用",
+        "hook": "上次钩子"
+      },
+      "inSync": "已同步",
+      "behind": "落后",
+      "applyFailed": "应用失败",
+      "never": "从未",
+      "noHook": "无结果",
+      "exit": "退出码 {code}",
+      "output": "上次钩子输出",
+      "noOutput": "无输出"
+    },
+    "events": {
+      "empty": "此主机尚未上报任何事件。",
+      "columns": {
+        "time": "时间（UTC）",
+        "event": "事件",
+        "certificate": "证书",
+        "http": "HTTP",
+        "message": "消息"
+      }
+    },
+    "properties": {
+      "platform": "平台",
+      "arch": "架构",
+      "version": "CLI 版本",
+      "ip": "IP",
+      "lastSeen": "上次签到",
+      "labels": "标签",
+      "created": "创建时间",
+      "id": "ID"
+    },
+    "editDialog": {
+      "title": "编辑主机",
+      "name": "主机名称",
+      "labels": "标签",
+      "labelsHint": "用逗号分隔。",
+      "confirm": "保存",
+      "done": "主机已保存"
+    },
+    "grantsSheet": {
+      "title": "证书授权",
+      "description": "更改在下次签到时生效。",
+      "cancel": "取消",
+      "save": "保存授权",
+      "done": "授权已保存"
+    },
+    "revokeDialog": {
+      "title": "撤销访问",
+      "description": "{count, plural, other {吊销 # 个有效令牌。}}重新注册前主机无法拉取证书。主机上已有的文件会保留。",
+      "confirm": "撤销访问",
+      "done": "访问已撤销"
+    },
+    "deleteDialog": {
+      "title": "删除主机",
+      "description": "删除 {name} 及其授权和令牌。主机上已有的文件会保留。",
+      "confirm": "删除主机",
+      "done": "主机已删除"
+    }
+  },
+  "providers": {
+    "delete": {
+      "title": "删除 {name}",
+      "description": "此操作无法撤销。",
+      "confirm": "删除",
+      "done": "已删除",
+      "blockedTitle": "{name} 正在使用中",
+      "blockedDescription": "{count, plural, other {# 张证书依赖它。请先迁移或删除这些证书。}}"
+    }
+  },
+  "issuers": {
+    "title": "签发方",
+    "add": "添加签发方",
+    "empty": "还没有签发方。",
+    "remove": "删除 {name}",
+    "columns": {
+      "details": "详情",
+      "name": "名称",
+      "kind": "类型",
+      "environment": "环境",
+      "status": "状态",
+      "certificates": "证书",
+      "created": "创建时间",
+      "actions": "操作"
+    },
+    "status": {
+      "valid": "就绪",
+      "pending": "处理中",
+      "error": "错误"
+    },
+    "details": {
+      "rootFingerprint": "根证书 SHA-256",
+      "rootExpiry": "根证书到期",
+      "directory": "目录地址",
+      "accountUrl": "账户 URI",
+      "thumbprint": "密钥指纹",
+      "eabKid": "EAB 密钥 ID",
+      "contact": "联系邮箱",
+      "dependents": "证书",
+      "downloadRoot": "下载根证书",
+      "trust": "下载根证书并核对指纹，然后在同一目录运行对应操作系统的命令。",
+      "platform": {
+        "debian": "Debian、Ubuntu",
+        "fedora": "Fedora、RHEL",
+        "macos": "macOS",
+        "windows": "Windows"
+      }
+    },
+    "form": {
+      "title": "添加签发方",
+      "cancel": "取消",
+      "submit": "添加签发方",
+      "done": "签发方已添加",
+      "kind": "类型",
+      "kindHint": {
+        "local_ca": "Graft 生成根证书并自行签发证书。",
+        "letsencrypt_prod": "公共信任的证书，受速率限制。",
+        "letsencrypt_staging": "不受信任的测试证书，速率限制宽松。",
+        "zerossl": "需要 ZeroSSL 提供的外部账户绑定凭据。",
+        "custom_acme": "任意 RFC 8555 目录，可选外部账户绑定。"
+      },
+      "optional": "{label}（选填）",
+      "fields": {
+        "name": "名称",
+        "directoryUrl": "目录地址",
+        "email": "联系邮箱",
+        "eabKid": "EAB 密钥 ID",
+        "eabHmacKey": "EAB HMAC 密钥",
+        "caValidityDays": "根证书有效天数"
+      },
+      "errors": {
+        "name": "请输入不超过 100 个字符的名称。",
+        "directoryUrl": "请输入目录地址。",
+        "email": "请输入有效的邮箱地址。",
+        "eabKid": "请输入 EAB 密钥 ID。",
+        "eabHmacKey": "请输入 EAB HMAC 密钥。",
+        "caValidityDays": "请输入 30 至 3650 之间的整数。"
+      }
+    }
+  },
+  "dns": {
+    "title": "DNS 提供商",
+    "add": "添加提供商",
+    "empty": "还没有 DNS 提供商。",
+    "columns": {
+      "name": "名称",
+      "type": "类型",
+      "zones": "域区",
+      "credentials": "凭据",
+      "verified": "上次验证",
+      "certificates": "证书",
+      "actions": "操作"
+    },
+    "replace": "替换",
+    "untested": "未测试",
+    "verify": {
+      "ok": "通过",
+      "error": "失败"
+    },
+    "testAction": "测试",
+    "more": "{name} 的更多操作",
+    "edit": "编辑",
+    "remove": "删除",
+    "manualNote": "手动提供商无法无人值守续期，每条 TXT 记录都需要手动发布。",
+    "test": {
+      "running": "正在测试提供商…",
+      "passed": "测试通过",
+      "failed": "测试失败",
+      "stepOk": "通过",
+      "stepFailed": "失败",
+      "dismiss": "收起"
+    },
+    "form": {
+      "title": {
+        "create": "添加 DNS 提供商",
+        "edit": "编辑 DNS 提供商",
+        "credentials": "替换凭据"
+      },
+      "submit": {
+        "create": "添加提供商",
+        "edit": "保存",
+        "credentials": "替换凭据"
+      },
+      "replaceHint": "新值将覆盖 {name} 已保存的凭据。",
+      "cancel": "取消",
+      "added": "提供商已添加",
+      "saved": "提供商已保存",
+      "type": "类型",
+      "name": "名称",
+      "required": "此项必填。",
+      "zones": "域区",
+      "zonesHint": "该提供商管理的域名，用逗号分隔。用于自动选择提供商。",
+      "optional": "{label}（选填）",
+      "credentials": {
+        "apiToken": "API 令牌",
+        "accessKeyId": "Access Key ID",
+        "secretAccessKey": "Secret Access Key",
+        "accessKeySecret": "Access Key Secret",
+        "url": "Webhook 地址",
+        "secret": "Bearer 令牌",
+        "zoneId": "区域 ID",
+        "hostedZoneId": "托管区域 ID"
+      },
+      "writeOnly": "凭据仅可写入，保存后不再显示。",
+      "manual": "无需凭据。",
+      "zonesPlaceholder": "example.com, example.org"
+    }
+  },
+  "audit": {
+    "title": "审计日志",
+    "follow": "实时跟踪",
+    "export": "导出 JSONL",
+    "exportFailed": "导出失败，请重试。",
+    "payload": "数据内容",
+    "paused": "{count, plural, =0 {已暂停。回到顶部以继续。} other {已暂停。有 # 条新记录。}}",
+    "empty": "还没有审计记录。",
+    "noMatch": "没有符合筛选条件的记录。",
+    "loadMore": "加载更早的记录",
+    "filters": {
+      "actor": "操作者",
+      "event": "事件前缀",
+      "target": "目标",
+      "range": "时间范围",
+      "allResults": "全部结果",
+      "apply": "应用",
+      "clear": "清除"
+    },
+    "ranges": {
+      "all": "不限时间",
+      "hour": "最近 1 小时",
+      "day": "最近 24 小时",
+      "week": "最近 7 天",
+      "month": "最近 30 天"
+    },
+    "result": {
+      "ok": "成功",
+      "error": "错误"
+    },
+    "columns": {
+      "details": "详情",
+      "time": "时间（UTC）",
+      "actor": "操作者",
+      "event": "事件",
+      "target": "目标",
+      "source": "来源",
+      "result": "结果"
+    }
+  },
+  "settings": {
+    "unsavedWarning": "有未保存的更改，确定离开此页面？",
+    "unsaved": "有未保存的更改",
+    "discard": "放弃更改",
+    "save": "保存",
+    "saved": "设置已保存",
+    "invalid": "请先修正标记的值，再保存。",
+    "general": {
+      "instance": "实例",
+      "publicUrl": "公开地址",
+      "publicUrlHint": "用于所有安装命令和代码片段。",
+      "mismatch": "当前访问地址为 {origin}，与公开地址不一致。主机将使用公开地址。",
+      "preferences": "当前浏览器",
+      "preferencesHint": "语言和主题立即生效，并保存在此浏览器中。",
+      "language": "语言",
+      "theme": "主题",
+      "themes": {
+        "system": "跟随系统",
+        "light": "浅色",
+        "dark": "深色"
+      }
+    },
+    "renewal": {
+      "title": "续期策略",
+      "range": "请输入 {min} 至 {max} 之间的值。",
+      "percent": {
+        "label": "续期窗口（生命周期百分比）",
+        "hint": "剩余有效期达到该比例时续期。默认为三分之一。"
+      },
+      "retry": {
+        "label": "重试间隔（秒）",
+        "hint": "订单失败后重试前的等待时间。"
+      },
+      "checkin": {
+        "label": "主机签到间隔（秒）",
+        "hint": "连续错过三个间隔的主机会标记为失联。"
+      },
+      "sweep": {
+        "title": "续期扫描",
+        "description": "立即检查所有证书，并续期到期的证书。",
+        "run": "开始扫描",
+        "running": "扫描中…",
+        "result": "检查 {checked} 张，续期 {renewed} 张，失败 {failed} 张。"
+      }
+    },
+    "access": {
+      "account": "账户",
+      "username": "用户名",
+      "email": "邮箱",
+      "role": "角色",
+      "password": {
+        "title": "修改密码",
+        "current": "当前密码",
+        "next": "新密码",
+        "repeat": "确认新密码",
+        "submit": "修改密码",
+        "done": "密码已修改",
+        "errors": {
+          "current": "请输入当前密码。",
+          "next": "请使用 8 至 128 个字符。",
+          "repeat": "两次输入的密码不一致。"
+        }
+      },
+      "tokens": {
+        "title": "API 令牌",
+        "count": "{count, plural, =0 {没有有效的 API 令牌。} other {# 个有效的 API 令牌。}}",
+        "manage": "管理 API 令牌"
+      }
+    },
+    "notifications": {
+      "title": "Webhook",
+      "url": "Webhook 地址",
+      "urlHint": "Graft 会为每个选中的事件发送 POST 请求。留空则关闭通知。",
+      "events": "事件",
+      "event": {
+        "certificate_issued": "证书已签发",
+        "certificate_renewed": "证书已续期",
+        "certificate_renew_failed": "续期失败",
+        "certificate_expiring": "证书即将到期",
+        "certificate_revoked": "证书已吊销",
+        "host_apply_failed": "主机应用失败",
+        "host_silent": "主机失联"
+      },
+      "test": "发送测试",
+      "saveFirst": "请先保存更改，再发送测试。",
+      "noUrl": "添加地址并保存后即可发送测试。",
+      "testOk": "测试已送达，HTTP {status}。",
+      "testFailed": "测试失败。{detail}",
+      "urlPlaceholder": "https://hooks.example.com/graft"
+    },
+    "system": {
+      "title": "实例",
+      "version": "版本",
+      "masterKey": "主密钥",
+      "keySource": {
+        "env": "来自环境变量",
+        "file": "来自密钥文件"
+      },
+      "database": "数据库",
+      "uptime": "运行时间",
+      "backup": "请将数据库与主密钥一起备份。缺少主密钥时无法恢复已保存的私钥。",
+      "retention": {
+        "title": "数据保留",
+        "label": "审计记录保留天数",
+        "hint": "超过期限的审计记录会被删除。",
+        "error": "请输入 7 至 3650 之间的整数。"
+      }
+    }
+  },
+  "platform": {
+    "unknown": "未知平台"
+  }
+}

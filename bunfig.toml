@@ -1,0 +1,6 @@
+[install]
+exact = false
+peer = true
+
+[test]
+timeout = 30000

@@ -1,0 +1,1143 @@
+{
+  "app": {
+    "name": "Graft",
+    "description": "Certificate issuance and distribution",
+    "wordmark": "graft",
+    "wordmarkShort": "g",
+    "badge": "PKI"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyManually": "Clipboard unavailable. The text is selected, press Ctrl+C or ⌘C.",
+    "loading": "Loading",
+    "clearSearch": "Clear search"
+  },
+  "errors": {
+    "generic": "The request failed. Try again.",
+    "codes": {
+      "NETWORK": "The Graft server did not respond. Check the connection and try again.",
+      "SERVER": "The Graft server returned an error. Check the server log, then try again.",
+      "UNAUTHORIZED": "Your session has ended. Sign in again.",
+      "FORBIDDEN": "Your role does not allow this action.",
+      "RATE_LIMITED": "Too many requests. Wait before trying again.",
+      "IN_USE": "Certificates still use this record. Move or delete them first.",
+      "INVALID_CREDENTIALS": "The password is not correct."
+    }
+  },
+  "time": {
+    "seconds": "{value}s",
+    "minutes": "{value}m",
+    "hours": "{value}h",
+    "days": "{value}d",
+    "now": "now",
+    "ago": "{value} ago",
+    "in": "in {value}"
+  },
+  "problem": {
+    "unreachable": {
+      "title": "Graft server unreachable",
+      "body": "The console could not contact the API. Check that the server is running and that GRAFT_SERVER_URL points to it."
+    },
+    "loadFailed": {
+      "title": "This page did not load",
+      "body": "The server returned an error or stopped responding. Check the server log, then retry."
+    },
+    "notFound": {
+      "title": "Not found",
+      "body": "The record does not exist or has been deleted."
+    },
+    "home": "Go to Overview",
+    "retry": "Retry"
+  },
+  "nav": {
+    "main": "Main",
+    "menu": "Menu",
+    "breadcrumb": "Breadcrumb",
+    "searchPlaceholder": "Search certificates, hosts…",
+    "skip": "Skip to content",
+    "attention": "{count, plural, one {# item needs attention} other {# items need attention}}",
+    "account": "Account menu for {name}",
+    "access": "Access settings",
+    "signOut": "Sign out",
+    "overview": "Overview",
+    "certificates": "Certificates",
+    "hosts": "Hosts",
+    "providers": "Providers",
+    "audit": "Audit log",
+    "settings": "Settings",
+    "tokens": "Tokens",
+    "issuers": "Issuers",
+    "dns": "DNS providers",
+    "segments": {
+      "certificates": "Certificates",
+      "hosts": "Hosts",
+      "providers": "Providers",
+      "audit": "Audit log",
+      "settings": "Settings",
+      "new": "New",
+      "tokens": "Tokens",
+      "issuers": "Issuers",
+      "dns": "DNS providers",
+      "general": "General",
+      "renewal": "Renewal",
+      "access": "Access",
+      "notifications": "Notifications",
+      "system": "System"
+    }
+  },
+  "palette": {
+    "hints": {
+      "navigate": "Navigate",
+      "select": "Open",
+      "close": "Close",
+      "back": "Back"
+    },
+    "title": "Command palette",
+    "placeholder": "Jump to a certificate, host or name",
+    "renewPlaceholder": "Choose a certificate to renew",
+    "empty": "No matches.",
+    "actions": "Actions",
+    "requestCertificate": "Request certificate",
+    "addHost": "Add host",
+    "renewEllipsis": "Renew certificate…",
+    "copyPull": "Copy pull command",
+    "pages": "Pages",
+    "renew": "Renew",
+    "renewStarted": "Renewal started for {name}",
+    "pullCopied": "Pull command copied",
+    "pullManual": "Run on the host: {command}",
+    "renewTitle": "Renew certificate",
+    "renewDescription": "Request a new version of {name} now. Public CAs count this against their rate limits.",
+    "renewConfirm": "Renew now"
+  },
+  "secret": {
+    "copy": "Copy"
+  },
+  "fingerprint": {
+    "expand": "Show full value",
+    "collapse": "Shorten value",
+    "copy": "Copy full value"
+  },
+  "expiry": {
+    "notIssued": "Not issued",
+    "revoked": "Revoked",
+    "expiredShort": "Expired",
+    "summary": "Issued {issued}, expires {expires}. Remaining: {remaining}.",
+    "issued": "Issued",
+    "renews": "Renews",
+    "expires": "Expires"
+  },
+  "status": {
+    "valid": "Valid",
+    "expiring": "Expiring",
+    "expired": "Expired",
+    "pending": "Pending",
+    "failed": "Failed",
+    "revoked": "Revoked",
+    "none": "Not issued"
+  },
+  "sync": {
+    "in_sync": "In sync",
+    "behind": "Behind",
+    "apply_failed": "Apply failed",
+    "silent": "Silent",
+    "never_seen": "Never seen"
+  },
+  "environment": {
+    "production": "production",
+    "staging": "staging",
+    "local": "local"
+  },
+  "challenge": {
+    "dns-01": "DNS-01",
+    "http-01": "HTTP-01",
+    "local": "Local signing"
+  },
+  "keyType": {
+    "ec-p256": "ECDSA P-256",
+    "ec-p384": "ECDSA P-384",
+    "rsa-2048": "RSA 2048",
+    "rsa-4096": "RSA 4096"
+  },
+  "issuerKind": {
+    "local_ca": "Local CA",
+    "letsencrypt_prod": "Let's Encrypt",
+    "letsencrypt_staging": "Let's Encrypt staging",
+    "zerossl": "ZeroSSL",
+    "custom_acme": "Custom ACME"
+  },
+  "providerType": {
+    "cloudflare": "Cloudflare",
+    "route53": "Amazon Route 53",
+    "alidns": "Alibaba Cloud DNS",
+    "webhook": "Webhook",
+    "manual": "Manual"
+  },
+  "tokenType": {
+    "enrollment": "Enrollment",
+    "host": "Host",
+    "api": "API"
+  },
+  "pullEvent": {
+    "enroll": "Enrolled",
+    "pull": "Pulled",
+    "not_modified": "Not modified",
+    "deploy_ok": "Deployed",
+    "deploy_error": "Deploy failed",
+    "hook_ok": "Hook passed",
+    "hook_error": "Hook failed",
+    "heartbeat": "Check-in"
+  },
+  "versionStatus": {
+    "active": "Active",
+    "superseded": "Superseded",
+    "revoked": "Revoked",
+    "expired": "Expired"
+  },
+  "revokeReason": {
+    "unspecified": "Unspecified",
+    "key_compromise": "Key compromise",
+    "superseded": "Superseded",
+    "cessation_of_operation": "Cessation of operation"
+  },
+  "role": {
+    "admin": "Administrator",
+    "operator": "Operator",
+    "viewer": "Viewer"
+  },
+  "san": {
+    "wildcard": "wildcard",
+    "tester": "Covers hostname?",
+    "placeholder": "api.example.com",
+    "covered": "{hostname} is covered by {san}.",
+    "notCovered": "{hostname} is not covered by this certificate.",
+    "wildcardRule": "A wildcard covers exactly one label: *.example.com covers api.example.com, but not example.com or a.b.example.com."
+  },
+  "chain": {
+    "role": {
+      "leaf": "Leaf",
+      "intermediate": "Intermediate",
+      "root": "Root"
+    },
+    "earliest": "Expires first",
+    "copyPem": "Copy PEM",
+    "download": "Download",
+    "issuer": "Issuer",
+    "validity": "Validity",
+    "range": "{from} to {to}",
+    "key": "Key",
+    "serial": "Serial",
+    "sha256": "SHA-256",
+    "problems": {
+      "issuerMismatch": "Issuer does not match the next certificate in the chain.",
+      "expired": "This certificate has expired.",
+      "notYetValid": "This certificate is not valid yet."
+    }
+  },
+  "live": {
+    "connecting": "Connecting",
+    "live": "Live",
+    "reconnecting": "Reconnecting",
+    "staleSince": "Stale since {time} UTC",
+    "offline": "Offline",
+    "connected": "Connected",
+    "stream": {
+      "title": "Real-time event stream",
+      "connecting": "Opening the event stream from the Graft server.",
+      "live": "The server pushes certificate and host changes here. Pages refresh on their own.",
+      "reconnecting": "The event stream dropped. Retrying; data on screen may lag.",
+      "stale": "No connection to the server. Data on screen may be out of date.",
+      "server": "Server",
+      "lastEvent": "Last event",
+      "time": "{time} UTC"
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "identifier": "Username or email",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalid": "Sign-in failed. Check your username and password.",
+    "unreachable": "The Graft server did not respond. Try again in a moment.",
+    "rateLimited": "Too many attempts. Try again in {time}.",
+    "insecure": "This page is served over plain HTTP. Your password and session can be read on the network. Put Graft behind HTTPS."
+  },
+  "setup": {
+    "title": "Set up Graft",
+    "intro": "Create the first administrator and set the address hosts will use.",
+    "fields": {
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "publicUrl": "Public URL"
+    },
+    "errors": {
+      "username": "Use 2 to 64 letters, digits, dots, underscores or hyphens.",
+      "email": "Enter a valid email address.",
+      "password": "Use 8 to 128 characters.",
+      "publicUrl": "Enter a full URL, such as https://graft.example.com."
+    },
+    "publicUrlHint": "Install commands use this address. Hosts must be able to reach it.",
+    "localCa": "Create a local CA",
+    "localCaHint": "Adds the Graft Local CA issuer for internal names. No DNS provider needed.",
+    "submit": "Create administrator"
+  },
+  "overview": {
+    "title": "Overview",
+    "summary": {
+      "certificates": "Certificates",
+      "valid": "Valid",
+      "expiring": "Expiring",
+      "expired": "Expired",
+      "failing": "Failing",
+      "hosts": "Hosts",
+      "inSync": "In sync",
+      "attention": "Need attention"
+    },
+    "onboarding": {
+      "title": "Get started",
+      "done": "Done",
+      "todo": "To do",
+      "issuer": {
+        "title": "Add an issuer",
+        "hint": "An ACME account or a local CA that signs certificates.",
+        "action": "Add issuer"
+      },
+      "dns": {
+        "title": "Add a DNS provider",
+        "hint": "Needed for DNS-01 and wildcard certificates. Skip it for a local CA.",
+        "action": "Add provider"
+      },
+      "certificate": {
+        "title": "Request a certificate",
+        "hint": "Choose the names, issuer and challenge.",
+        "action": "Request certificate"
+      },
+      "host": {
+        "title": "Enroll a host",
+        "hint": "Run one command on a machine that needs certificates.",
+        "action": "Add host"
+      }
+    },
+    "attention": {
+      "title": "Needs attention",
+      "none": "Nothing needs attention.",
+      "nextRenewal": "Next renewal",
+      "next": "Next",
+      "retry": "Retry",
+      "view": "View",
+      "retryStarted": "Renewal started",
+      "severity": {
+        "critical": "Critical",
+        "warning": "Warning"
+      },
+      "reason": {
+        "renewal_failed": "Renewal failed",
+        "renew_failed": "Renewal failed",
+        "issuance_failed": "Issuance failed",
+        "certificate_failed": "Order failed",
+        "expired": "Certificate expired",
+        "certificate_expired": "Certificate expired",
+        "expiring": "Certificate expiring",
+        "certificate_expiring": "Certificate expiring",
+        "apply_failed": "Apply failed",
+        "host_apply_failed": "Apply failed",
+        "silent": "No recent check-in",
+        "host_silent": "No recent check-in",
+        "behind": "Holds an older version",
+        "host_behind": "Holds an older version",
+        "never_seen": "Never checked in",
+        "host_never_seen": "Never checked in"
+      }
+    },
+    "horizon": {
+      "title": "Next 90 days",
+      "today": "today",
+      "offset": "+{days}d",
+      "expiresOn": "Expires {date}",
+      "tick": "{name} expires {date}",
+      "cluster": "{count, plural, one {# certificate} other {# certificates}} expiring around this date",
+      "empty": "No certificates expire in the next 90 days."
+    },
+    "certificates": {
+      "title": "Certificates",
+      "viewAll": "View all",
+      "empty": "No certificates yet.",
+      "request": "Request certificate",
+      "unavailable": "Certificates could not be loaded."
+    },
+    "hosts": {
+      "title": "Hosts",
+      "viewAll": "View all",
+      "empty": "No hosts enrolled.",
+      "add": "Add host",
+      "granted": "{count, plural, one {# certificate} other {# certificates}}",
+      "unavailable": "Hosts could not be loaded."
+    },
+    "activity": {
+      "title": "Recent activity",
+      "open": "Open audit log",
+      "empty": "No activity recorded."
+    }
+  },
+  "certificates": {
+    "title": "Certificates",
+    "request": "Request certificate",
+    "empty": "No certificates yet.",
+    "search": "Search name, SAN, serial or fingerprint",
+    "filters": {
+      "allStatuses": "All statuses",
+      "allIssuers": "All issuers",
+      "allChallenges": "All challenges"
+    },
+    "showing": "{shown} of {total}",
+    "noMatch": "No certificates match these filters.",
+    "clearFilters": "Clear filters",
+    "keys": {
+      "search": "search",
+      "move": "move",
+      "open": "open",
+      "create": "request"
+    },
+    "columns": {
+      "status": "Status",
+      "name": "Name",
+      "issuer": "Issuer",
+      "challenge": "Challenge",
+      "lifetime": "Lifetime",
+      "hosts": "Hosts",
+      "lastRenewed": "Last renewed"
+    },
+    "moreNames": "+{count}",
+    "hostsSynced": "{synced} of {total, plural, one {# host} other {# hosts}} in sync",
+    "never": "Never"
+  },
+  "request": {
+    "title": "Request certificate",
+    "noIssuers": "No issuer is configured.",
+    "addIssuer": "Add an issuer",
+    "names": {
+      "title": "Names",
+      "label": "Subject alternative names",
+      "hint": "Type a name and press Enter, or paste a list. The first name is the primary domain.",
+      "placeholder": "example.com, *.example.com",
+      "primary": "primary",
+      "remove": "Remove {name}",
+      "problems": {
+        "invalid": "Not a valid domain name",
+        "wildcard": "A wildcard is only allowed as the whole first label",
+        "ipNeedsLocal": "IP addresses require a local CA issuer",
+        "singleLabelNeedsLocal": "Single-label names require a local CA issuer"
+      }
+    },
+    "displayName": "Display name",
+    "displayNameHint": "Optional. Defaults to the primary domain.",
+    "issuer": {
+      "title": "Issuer",
+      "label": "Issuer",
+      "placeholder": "Choose an issuer",
+      "staging": "Staging certificates are not trusted by browsers or clients."
+    },
+    "challenge": {
+      "title": "Challenge",
+      "local": "A local CA signs directly. No domain validation runs.",
+      "dnsHint": "Publishes a TXT record through a DNS provider.",
+      "httpHint": "The CA fetches a token over port 80. Each name must route to Graft.",
+      "wildcard": "Not available: CAs validate wildcard names over DNS only."
+    },
+    "provider": {
+      "label": "DNS provider",
+      "placeholder": "Choose a DNS provider",
+      "matched": "Selected because its zone matches these names.",
+      "add": "Add a DNS provider",
+      "uncovered": "The zones of this provider do not include: {names}",
+      "manual": "A manual provider needs you to publish each TXT record yourself."
+    },
+    "options": {
+      "title": "Key and renewal",
+      "keyType": "Key type",
+      "validity": "Validity in days",
+      "validityHint": "1 to 825 days.",
+      "autoRenew": "Renew automatically",
+      "issueNow": "Issue now"
+    },
+    "hosts": {
+      "title": "Hosts",
+      "hint": "Only the selected hosts can pull this certificate and its private key.",
+      "empty": "No hosts enrolled. You can grant access later."
+    },
+    "errors": {
+      "namesRequired": "Add at least one name.",
+      "namesInvalid": "Fix or remove the names marked as invalid.",
+      "issuer": "Choose an issuer.",
+      "provider": "Choose a DNS provider for DNS-01.",
+      "validity": "Enter a whole number from 1 to 825."
+    },
+    "requested": "Certificate requested",
+    "saved": "Certificate saved",
+    "submit": "Request certificate",
+    "save": "Save without issuing",
+    "cancel": "Cancel"
+  },
+  "certificate": {
+    "actions": {
+      "renew": "Renew now",
+      "issue": "Issue now",
+      "copyPull": "Copy pull command",
+      "copyApiRequest": "Copy API request",
+      "more": "More actions",
+      "downloadFullchain": "Download fullchain",
+      "manageHosts": "Manage hosts",
+      "revoke": "Revoke",
+      "delete": "Delete",
+      "blocked": {
+        "readOnly": "Your role cannot renew certificates.",
+        "pending": "An order is already in progress.",
+        "retryAfter": "Rate limited. Retry in {time}.",
+        "rateLimited": "The CA rate limit applies. Retry in {time}."
+      },
+      "renewStarted": "Renewal started",
+      "copied": "Command copied",
+      "copyManually": "Copy this command: {command}",
+      "deleted": "Certificate deleted",
+      "deleteDialog": {
+        "title": "Delete certificate",
+        "description": "Delete {name} and its stored versions and keys. {count, plural, =0 {No hosts use it.} one {# host loses access.} other {# hosts lose access.}} Deleting does not revoke it.",
+        "confirm": "Delete certificate"
+      },
+      "revokeDialog": {
+        "title": "Revoke certificate",
+        "description": "Revocation cannot be undone. {count, plural, =0 {No hosts hold this certificate.} one {# host is affected.} other {# hosts are affected.}}",
+        "reason": "Reason",
+        "type": "Type <mono>{domain}</mono> to confirm",
+        "confirm": "Revoke certificate",
+        "done": "Certificate revoked"
+      },
+      "hostsDialog": {
+        "title": "Manage hosts",
+        "description": "Selected hosts can pull this certificate and its private key.",
+        "empty": "No hosts enrolled.",
+        "confirm": "Save grants",
+        "done": "Grants saved"
+      }
+    },
+    "failure": {
+      "title": "Renewal failed",
+      "issueTitle": "Issuance failed",
+      "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+      "occurred": "Last failure",
+      "nextRetry": "Next retry",
+      "noRetry": "No retry scheduled",
+      "raw": "ACME problem document",
+      "cause": {
+        "dns": "The CA could not find or resolve the challenge record. Check the DNS provider and zone delegation.",
+        "connection": "The CA could not connect to the validation target. Check that port 80 is reachable.",
+        "unauthorized": "The challenge response did not match. Check that the name points to the expected server or zone.",
+        "incorrectResponse": "The challenge response was incorrect. Check that the name points to the expected server or zone.",
+        "rateLimited": "The CA rate limit was reached. Wait until the next retry.",
+        "caa": "A CAA record forbids this CA from issuing for the name. Update the CAA record.",
+        "rejectedIdentifier": "The CA refuses to issue for one of these names.",
+        "malformed": "The CA rejected the request as malformed. See the problem document.",
+        "serverInternal": "The CA reported an internal error. The next retry may succeed.",
+        "tls": "The TLS handshake with the validation target failed.",
+        "badCSR": "The CA rejected the signing request. Check the key type and names."
+      }
+    },
+    "lifetime": {
+      "none": "No version has been issued yet.",
+      "pending": "The first version is being issued.",
+      "issued": "Issued",
+      "expires": "Expires",
+      "revoked": "Revoked",
+      "expired": "Expired {value} ago",
+      "remaining": "{value} left",
+      "autoRenewOff": "Automatic renewal is off",
+      "renewalDue": "Renewal is due",
+      "renews": "Renews ~{date}"
+    },
+    "hosts": {
+      "empty": "No host can pull this certificate.",
+      "none": "None",
+      "version": "v{number}",
+      "never": "Never",
+      "exit": "exit {code}",
+      "columns": {
+        "host": "Host",
+        "sync": "Sync",
+        "applied": "Applied",
+        "pulled": "Pulled",
+        "lastPull": "Last pull",
+        "hook": "Reload hook"
+      }
+    },
+    "versions": {
+      "empty": "No versions yet.",
+      "columns": {
+        "version": "Version",
+        "serial": "Serial",
+        "sha256": "SHA-256",
+        "issued": "Issued",
+        "expires": "Expires",
+        "status": "Status"
+      }
+    },
+    "properties": {
+      "name": "Name",
+      "serial": "Serial",
+      "sha256": "SHA-256",
+      "key": "Key",
+      "issuer": "Issuer",
+      "challenge": "Challenge",
+      "provider": "Provider",
+      "autoRenew": "Auto-renew",
+      "on": "On",
+      "off": "Off",
+      "lifetime": "Lifetime",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "created": "Created",
+      "id": "ID"
+    },
+    "sections": {
+      "lifetime": "Lifetime",
+      "names": "Names",
+      "chain": "Chain",
+      "hosts": "Hosts",
+      "versions": "Versions",
+      "activity": "Activity"
+    },
+    "chainEmpty": "The chain appears after the first version is issued.",
+    "activityEmpty": "No recorded activity."
+  },
+  "hosts": {
+    "title": "Hosts",
+    "add": "Add host",
+    "empty": "No hosts yet.",
+    "search": "Search name, IP or label",
+    "allStates": "All sync states",
+    "showing": "{shown} of {total}",
+    "noMatch": "No hosts match these filters.",
+    "clearFilters": "Clear filters",
+    "certificatesSynced": "{synced} of {total, plural, one {# certificate} other {# certificates}} in sync",
+    "never": "Never",
+    "columns": {
+      "sync": "Sync",
+      "name": "Name",
+      "certificates": "Certificates",
+      "version": "CLI version",
+      "lastSeen": "Last check-in",
+      "ip": "IP"
+    }
+  },
+  "grants": {
+    "empty": "No certificates to grant yet.",
+    "search": "Search certificates",
+    "pinned": "Pinned to version",
+    "unpin": "Follow the active version"
+  },
+  "enroll": {
+    "title": "Add host",
+    "name": "Host name",
+    "nameHint": "A label for this machine, usually its hostname.",
+    "nameRequired": "Enter a host name.",
+    "labels": "Labels",
+    "labelsHint": "Optional. Separate with commas.",
+    "grants": "Certificate grants",
+    "grantsHint": "The host can pull only the certificates selected here.",
+    "submit": "Create host and token",
+    "cancel": "Cancel",
+    "openHost": "Open host",
+    "runTitle": "Run on the host",
+    "noToken": "The server did not return an enrollment token. Issue one from the host page.",
+    "notice": "Single use. Expires in {remaining}. Shown once.",
+    "noticeNoExpiry": "Single use. Shown once.",
+    "expired": "The enrollment token expired before it was used.",
+    "reissue": "Issue new token",
+    "spent": "The enrollment token has been used and can no longer enroll a host.",
+    "leaveWarning": "The enrollment token has not been copied and cannot be shown again. Leave this page?",
+    "commands": {
+      "shell": "Shell",
+      "docker": "Docker",
+      "systemd": "systemd",
+      "manual": "Manual",
+      "shellHint": "Downloads the installer from this instance and enrolls the host.",
+      "dockerHint": "Graft publishes no image. Set GRAFT_CLI_IMAGE to an image that runs the CLI. Files are kept in /etc/graft.",
+      "systemdEnroll": "1. Enroll the host as root.",
+      "systemdUnits": "2. Install the timer that pulls every 5 minutes.",
+      "download": "1. Download the installer.",
+      "verify": "2. Verify its checksum.",
+      "verifyHint": "On macOS, replace sha256sum with shasum -a 256.",
+      "noChecksum": "The installer could not be fetched, so no checksum is available. Inspect the script before running it.",
+      "inspect": "3. Read the script.",
+      "run": "4. Run it."
+    },
+    "progress": {
+      "waiting": "Waiting for host",
+      "enrolled": "Enrolled",
+      "pulled": "Pulled",
+      "applied": "Applied",
+      "state": {
+        "done": "Done",
+        "current": "In progress",
+        "upcoming": "Not started",
+        "failed": "Failed"
+      },
+      "noGrants": "No certificates are granted, so there is nothing to pull.",
+      "unissued": "Waiting for issuance: {names}",
+      "hookFailed": "Reload hook for {name} exited with code {code}."
+    },
+    "namePlaceholder": "edge-fra-01"
+  },
+  "tokens": {
+    "title": "Tokens",
+    "create": "Create token",
+    "empty": "No tokens.",
+    "never": "Never",
+    "noExpiry": "Never",
+    "rotate": "Rotate",
+    "revoke": "Revoke",
+    "rotated": "Token rotated",
+    "revoked": "Token revoked",
+    "allTypes": "All types",
+    "allHosts": "All hosts",
+    "columns": {
+      "prefix": "Prefix",
+      "type": "Type",
+      "host": "Host",
+      "scope": "Scope",
+      "created": "Created",
+      "lastUsed": "Last used",
+      "expires": "Expires",
+      "actions": "Actions"
+    },
+    "state": {
+      "active": "Active",
+      "revoked": "Revoked",
+      "spent": "Spent",
+      "expired": "Expired"
+    },
+    "rotateDialog": {
+      "title": "Rotate token",
+      "description": "Revoke {prefix}… and issue a replacement. The host cannot pull until you install the new token.",
+      "confirm": "Rotate token"
+    },
+    "revokeDialog": {
+      "title": "Revoke token",
+      "description": "{prefix}… stops working immediately. This cannot be undone.",
+      "confirm": "Revoke token"
+    },
+    "createDialog": {
+      "title": "Create token",
+      "confirm": "Create token",
+      "type": "Type",
+      "hint": {
+        "enrollment": "Single use and short-lived. A host exchanges it for its own token.",
+        "host": "Lets one host pull its granted certificates.",
+        "api": "Full access to the admin API. Store it like a password."
+      },
+      "host": "Host",
+      "hostPlaceholder": "Choose a host",
+      "noHosts": "No hosts yet",
+      "label": "Label",
+      "expiry": "Expiry",
+      "expires": {
+        "default": "Server default",
+        "day": "1 day",
+        "month": "30 days",
+        "quarter": "90 days",
+        "year": "1 year",
+        "never": "No expiry"
+      }
+    },
+    "issued": {
+      "title": "New token",
+      "done": "Done",
+      "notice": "Shown once. Copy it now and store it securely.",
+      "enrollmentNotice": "Single use and short-lived. Shown once.",
+      "leaveWarning": "The token has not been copied and cannot be shown again. Close anyway?"
+    }
+  },
+  "host": {
+    "never": "Never",
+    "actions": {
+      "enroll": "Enrollment command",
+      "edit": "Edit",
+      "revoke": "Revoke access",
+      "delete": "Delete",
+      "grants": "Edit grants"
+    },
+    "sections": {
+      "certificates": "Granted certificates",
+      "tokens": "Tokens",
+      "events": "Recent events"
+    },
+    "grants": {
+      "empty": "No certificates are granted to this host.",
+      "columns": {
+        "certificate": "Certificate",
+        "state": "State",
+        "expected": "Expected",
+        "pulled": "Pulled",
+        "applied": "Applied",
+        "hook": "Last hook"
+      },
+      "inSync": "In sync",
+      "behind": "Behind",
+      "applyFailed": "Apply failed",
+      "never": "Never",
+      "noHook": "No result",
+      "exit": "exit {code}",
+      "output": "Last hook output",
+      "noOutput": "No output"
+    },
+    "events": {
+      "empty": "This host has not reported any events.",
+      "columns": {
+        "time": "Time (UTC)",
+        "event": "Event",
+        "certificate": "Certificate",
+        "http": "HTTP",
+        "message": "Message"
+      }
+    },
+    "properties": {
+      "platform": "Platform",
+      "arch": "Architecture",
+      "version": "CLI version",
+      "ip": "IP",
+      "lastSeen": "Last check-in",
+      "labels": "Labels",
+      "created": "Created",
+      "id": "ID"
+    },
+    "editDialog": {
+      "title": "Edit host",
+      "name": "Host name",
+      "labels": "Labels",
+      "labelsHint": "Separate with commas.",
+      "confirm": "Save",
+      "done": "Host saved"
+    },
+    "grantsSheet": {
+      "title": "Certificate grants",
+      "description": "Changes apply at the next check-in.",
+      "cancel": "Cancel",
+      "save": "Save grants",
+      "done": "Grants saved"
+    },
+    "revokeDialog": {
+      "title": "Revoke access",
+      "description": "{count, plural, one {Revoke # active token.} other {Revoke # active tokens.}} The host can no longer pull until it is enrolled again. Files already on the host remain.",
+      "confirm": "Revoke access",
+      "done": "Access revoked"
+    },
+    "deleteDialog": {
+      "title": "Delete host",
+      "description": "Delete {name}, its grants and its tokens. Files already on the host remain.",
+      "confirm": "Delete host",
+      "done": "Host deleted"
+    }
+  },
+  "providers": {
+    "delete": {
+      "title": "Delete {name}",
+      "description": "This cannot be undone.",
+      "confirm": "Delete",
+      "done": "Deleted",
+      "blockedTitle": "{name} is in use",
+      "blockedDescription": "{count, plural, one {# certificate depends on it. Move or delete it first.} other {# certificates depend on it. Move or delete them first.}}"
+    }
+  },
+  "issuers": {
+    "title": "Issuers",
+    "add": "Add issuer",
+    "empty": "No issuers yet.",
+    "remove": "Delete {name}",
+    "columns": {
+      "details": "Details",
+      "name": "Name",
+      "kind": "Kind",
+      "environment": "Environment",
+      "status": "Status",
+      "certificates": "Certificates",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "status": {
+      "valid": "Ready",
+      "pending": "Pending",
+      "error": "Error"
+    },
+    "details": {
+      "rootFingerprint": "Root SHA-256",
+      "rootExpiry": "Root expires",
+      "directory": "Directory URL",
+      "accountUrl": "Account URI",
+      "thumbprint": "Key thumbprint",
+      "eabKid": "EAB key ID",
+      "contact": "Contact",
+      "dependents": "Certificates",
+      "downloadRoot": "Download root",
+      "trust": "Download the root, verify its fingerprint, then run the command for the operating system in the same directory.",
+      "platform": {
+        "debian": "Debian, Ubuntu",
+        "fedora": "Fedora, RHEL",
+        "macos": "macOS",
+        "windows": "Windows"
+      }
+    },
+    "form": {
+      "title": "Add issuer",
+      "cancel": "Cancel",
+      "submit": "Add issuer",
+      "done": "Issuer added",
+      "kind": "Kind",
+      "kindHint": {
+        "local_ca": "Graft generates a root certificate and signs certificates itself.",
+        "letsencrypt_prod": "Publicly trusted certificates, subject to rate limits.",
+        "letsencrypt_staging": "Untrusted test certificates with generous rate limits.",
+        "zerossl": "Needs external account binding credentials from ZeroSSL.",
+        "custom_acme": "Any RFC 8555 directory, with optional external account binding."
+      },
+      "optional": "{label} (optional)",
+      "fields": {
+        "name": "Name",
+        "directoryUrl": "Directory URL",
+        "email": "Contact email",
+        "eabKid": "EAB key ID",
+        "eabHmacKey": "EAB HMAC key",
+        "caValidityDays": "Root validity in days"
+      },
+      "errors": {
+        "name": "Enter a name of up to 100 characters.",
+        "directoryUrl": "Enter the directory URL.",
+        "email": "Enter a valid email address.",
+        "eabKid": "Enter the EAB key ID.",
+        "eabHmacKey": "Enter the EAB HMAC key.",
+        "caValidityDays": "Enter a whole number from 30 to 3650."
+      }
+    }
+  },
+  "dns": {
+    "title": "DNS providers",
+    "add": "Add provider",
+    "empty": "No DNS providers yet.",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "zones": "Zones",
+      "credentials": "Credentials",
+      "verified": "Last verified",
+      "certificates": "Certificates",
+      "actions": "Actions"
+    },
+    "replace": "Replace",
+    "untested": "Not tested",
+    "verify": {
+      "ok": "Passed",
+      "error": "Failed"
+    },
+    "testAction": "Test",
+    "more": "More actions for {name}",
+    "edit": "Edit",
+    "remove": "Delete",
+    "manualNote": "Manual providers cannot renew unattended, because each TXT record is published by hand.",
+    "test": {
+      "running": "Testing the provider…",
+      "passed": "Test passed",
+      "failed": "Test failed",
+      "stepOk": "Passed",
+      "stepFailed": "Failed",
+      "dismiss": "Dismiss"
+    },
+    "form": {
+      "title": {
+        "create": "Add DNS provider",
+        "edit": "Edit DNS provider",
+        "credentials": "Replace credentials"
+      },
+      "submit": {
+        "create": "Add provider",
+        "edit": "Save",
+        "credentials": "Replace credentials"
+      },
+      "replaceHint": "New values overwrite the stored credentials of {name}.",
+      "cancel": "Cancel",
+      "added": "Provider added",
+      "saved": "Provider saved",
+      "type": "Type",
+      "name": "Name",
+      "required": "This field is required.",
+      "zones": "Zones",
+      "zonesHint": "Domains this provider manages, separated by commas. Used to preselect it.",
+      "optional": "{label} (optional)",
+      "credentials": {
+        "apiToken": "API token",
+        "accessKeyId": "Access key ID",
+        "secretAccessKey": "Secret access key",
+        "accessKeySecret": "Access key secret",
+        "url": "Webhook URL",
+        "secret": "Bearer token",
+        "zoneId": "Zone ID",
+        "hostedZoneId": "Hosted zone ID"
+      },
+      "writeOnly": "Credentials are write-only. They are never shown again.",
+      "manual": "No credentials are needed.",
+      "zonesPlaceholder": "example.com, example.org"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "follow": "Follow",
+    "export": "Export JSONL",
+    "exportFailed": "Export failed. Try again.",
+    "payload": "Payload",
+    "paused": "{count, plural, =0 {Paused. Return to the top to resume.} one {Paused. # new entry.} other {Paused. # new entries.}}",
+    "empty": "No audit entries yet.",
+    "noMatch": "No entries match these filters.",
+    "loadMore": "Load older entries",
+    "filters": {
+      "actor": "Actor",
+      "event": "Event prefix",
+      "target": "Target",
+      "range": "Time range",
+      "allResults": "All results",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "ranges": {
+      "all": "Any time",
+      "hour": "Last hour",
+      "day": "Last 24 hours",
+      "week": "Last 7 days",
+      "month": "Last 30 days"
+    },
+    "result": {
+      "ok": "ok",
+      "error": "error"
+    },
+    "columns": {
+      "details": "Details",
+      "time": "Time (UTC)",
+      "actor": "Actor",
+      "event": "Event",
+      "target": "Target",
+      "source": "Source",
+      "result": "Result"
+    }
+  },
+  "settings": {
+    "unsavedWarning": "You have unsaved changes. Leave this page?",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "save": "Save",
+    "saved": "Settings saved",
+    "invalid": "Fix the highlighted values before saving.",
+    "general": {
+      "instance": "Instance",
+      "publicUrl": "Public URL",
+      "publicUrlHint": "Used in every install command and snippet.",
+      "mismatch": "You opened this console at {origin}, which differs from the public URL. Hosts will use the public URL.",
+      "preferences": "This browser",
+      "preferencesHint": "Language and theme apply immediately and are stored in this browser.",
+      "language": "Language",
+      "theme": "Theme",
+      "themes": {
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "renewal": {
+      "title": "Renewal policy",
+      "range": "Enter a value from {min} to {max}.",
+      "percent": {
+        "label": "Renewal window, percent of lifetime",
+        "hint": "Renew when this share of the lifetime remains. The default is one third."
+      },
+      "retry": {
+        "label": "Retry backoff, seconds",
+        "hint": "Wait before retrying a failed order."
+      },
+      "checkin": {
+        "label": "Host check-in interval, seconds",
+        "hint": "A host that misses three intervals is marked silent."
+      },
+      "sweep": {
+        "title": "Renewal sweep",
+        "description": "Check every certificate now and renew those that are due.",
+        "run": "Run sweep",
+        "running": "Running…",
+        "result": "Checked {checked}, renewed {renewed}, failed {failed}."
+      }
+    },
+    "access": {
+      "account": "Account",
+      "username": "Username",
+      "email": "Email",
+      "role": "Role",
+      "password": {
+        "title": "Change password",
+        "current": "Current password",
+        "next": "New password",
+        "repeat": "Repeat new password",
+        "submit": "Change password",
+        "done": "Password changed",
+        "errors": {
+          "current": "Enter your current password.",
+          "next": "Use 8 to 128 characters.",
+          "repeat": "The passwords do not match."
+        }
+      },
+      "tokens": {
+        "title": "API tokens",
+        "count": "{count, plural, =0 {No active API tokens.} one {# active API token.} other {# active API tokens.}}",
+        "manage": "Manage API tokens"
+      }
+    },
+    "notifications": {
+      "title": "Webhook",
+      "url": "Webhook URL",
+      "urlHint": "Graft sends a POST request for each selected event. Leave empty to turn notifications off.",
+      "events": "Events",
+      "event": {
+        "certificate_issued": "Certificate issued",
+        "certificate_renewed": "Certificate renewed",
+        "certificate_renew_failed": "Renewal failed",
+        "certificate_expiring": "Certificate expiring",
+        "certificate_revoked": "Certificate revoked",
+        "host_apply_failed": "Host failed to apply",
+        "host_silent": "Host went silent"
+      },
+      "test": "Send test",
+      "saveFirst": "Save changes before sending a test.",
+      "noUrl": "Add a URL and save to send a test.",
+      "testOk": "Test delivered, HTTP {status}.",
+      "testFailed": "Test failed. {detail}",
+      "urlPlaceholder": "https://hooks.example.com/graft"
+    },
+    "system": {
+      "title": "Instance",
+      "version": "Version",
+      "masterKey": "Master key",
+      "keySource": {
+        "env": "From the environment",
+        "file": "From a key file"
+      },
+      "database": "Database",
+      "uptime": "Uptime",
+      "backup": "Back up the database together with the master key. Stored private keys cannot be recovered without it.",
+      "retention": {
+        "title": "Retention",
+        "label": "Audit retention, days",
+        "hint": "Older audit entries are removed.",
+        "error": "Enter a whole number from 7 to 3650."
+      }
+    }
+  },
+  "platform": {
+    "unknown": "Unknown platform"
+  }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Graft</title>
+    <script>
+      (function () {
+        var match = document.cookie.match(/(?:^|; )graft_theme=([^;]*)/)
+        var value = match ? decodeURIComponent(match[1]) : ''
+        var theme = value === 'light' || value === 'dark' || value === 'system' ? value : 'system'
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

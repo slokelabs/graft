@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .tile { fill: #141518; }
+    .ink { stroke: #ffffff; }
+    .accent { fill: #3ecf8e; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #e9eaec; }
+      .ink { stroke: #0c0d0f; }
+      .accent { fill: #0b8553; }
+    }
+  </style>
+  <path class="tile" d="M16 1.5 28.5 5.9v9.8c0 7.2-5 12.5-12.5 14.8C8.5 28.2 3.5 22.9 3.5 15.7V5.9Z"/>
+  <g class="ink" stroke-width="2.25" stroke-linecap="round">
+    <path d="M12.25 23.25V12.5"/>
+    <path d="m12.25 19.75 6.5-6.5"/>
+    <circle cx="12.25" cy="10" r="2.4"/>
+  </g>
+  <circle class="accent" cx="20.75" cy="11.25" r="3.25"/>
+</svg>

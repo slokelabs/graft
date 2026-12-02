@@ -1,0 +1,17 @@
+{
+  "name": "@graft/server",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@graft/acme": "workspace:*",
+    "@graft/contract": "workspace:*",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  }
+}

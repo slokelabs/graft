@@ -1,0 +1,30 @@
+{
+  "name": "graft",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:server": "bun run --cwd apps/server dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "dev": "bun run --parallel dev:server dev:web",
+    "build": "bun run --cwd packages/contract build && bun run --cwd packages/acme build && bun run --cwd packages/cli build && bun run --cwd apps/web build",
+    "typecheck": "bun run --cwd packages/contract typecheck && bun run --cwd packages/acme typecheck && bun run --cwd apps/server typecheck && bun run --cwd packages/cli typecheck && bun run --cwd apps/web typecheck && bunx tsc -p scripts/tsconfig.json --noEmit",
+    "test": "bun test packages/contract packages/acme apps/server packages/cli",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "cli": "bun run packages/cli/src/index.ts",
+    "release:build": "bun scripts/build-release.ts"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^10.0.0",
+    "@eslint-react/eslint-plugin": "^5.30.7",
+    "@types/bun": "^1.4.5",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "typescript": "^6"
+  }
+}

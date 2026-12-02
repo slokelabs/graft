@@ -1,0 +1,280 @@
+@import 'tailwindcss';
+
+/*
+ * Palette. Light is the base; dark applies on request or by system preference.
+ * `light-dark()` is avoided on purpose so the tokens stay readable in older browsers.
+ */
+:root {
+  color-scheme: light;
+  --canvas: #f8f8f7;
+  --surface: #ffffff;
+  --elevated: #ffffff;
+  --inset: #f1f1ef;
+  --line: #e4e4e1;
+  --line-strong: #cbccc8;
+  --control: #8b8d92;
+  --fg: #141518;
+  --fg-muted: #484b52;
+  --fg-faint: #656972;
+  --link: #1c5cc0;
+  --ok: #0b7349;
+  --warn: #8a5700;
+  --bad: #bd2419;
+  --on-bad: #ffffff;
+  --overlay: rgb(16 17 20 / 0.4);
+
+  /* Brand mark: an inverted tile with one emerald graft node. */
+  --brand-tile: #141518;
+  --brand-ink: #ffffff;
+  --brand-accent: #3ecf8e;
+
+  --elevation-xs: 0 1px 2px 0 rgb(16 17 20 / 0.04);
+  --elevation-sm: 0 1px 2px 0 rgb(16 17 20 / 0.05), 0 2px 6px -2px rgb(16 17 20 / 0.06);
+  --elevation-md: 0 8px 20px -8px rgb(16 17 20 / 0.16), 0 2px 6px -2px rgb(16 17 20 / 0.08);
+  --elevation-lg: 0 24px 56px -16px rgb(16 17 20 / 0.28), 0 4px 12px -4px rgb(16 17 20 / 0.1);
+
+  /* shadcn variable mapping */
+  --background: var(--canvas);
+  --foreground: var(--fg);
+  --card: var(--surface);
+  --card-foreground: var(--fg);
+  --popover: var(--elevated);
+  --popover-foreground: var(--fg);
+  --muted: var(--inset);
+  --muted-foreground: var(--fg-muted);
+  --border: var(--line);
+  --input: var(--control);
+  --primary: var(--fg);
+  --primary-foreground: var(--surface);
+  --ring: var(--link);
+
+  --status-ok: var(--ok);
+  --status-warn: var(--warn);
+  --status-bad: var(--bad);
+  --status-pending: var(--link);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0c0d0f;
+  --surface: #131518;
+  --elevated: #17191d;
+  --inset: #1b1e22;
+  --line: #23262c;
+  --line-strong: #373c44;
+  --control: #626872;
+  --fg: #e9eaec;
+  --fg-muted: #aeb3bb;
+  --fg-faint: #8b919a;
+  --link: #7aaefa;
+  --ok: #46c98e;
+  --warn: #e3a73e;
+  --bad: #f6776e;
+  --on-bad: #0c0d0f;
+  --overlay: rgb(0 0 0 / 0.65);
+
+  --brand-tile: #e9eaec;
+  --brand-ink: #0c0d0f;
+  --brand-accent: #0b8553;
+
+  --elevation-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --elevation-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --elevation-md: 0 8px 20px -8px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.45);
+  --elevation-lg: 0 24px 56px -16px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    color-scheme: dark;
+    --canvas: #0c0d0f;
+    --surface: #131518;
+    --elevated: #17191d;
+    --inset: #1b1e22;
+    --line: #23262c;
+    --line-strong: #373c44;
+    --control: #626872;
+    --fg: #e9eaec;
+    --fg-muted: #aeb3bb;
+    --fg-faint: #8b919a;
+    --link: #7aaefa;
+    --ok: #46c98e;
+    --warn: #e3a73e;
+    --bad: #f6776e;
+    --on-bad: #0c0d0f;
+    --overlay: rgb(0 0 0 / 0.65);
+
+    --brand-tile: #e9eaec;
+    --brand-ink: #0c0d0f;
+    --brand-accent: #0b8553;
+
+    --elevation-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --elevation-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+    --elevation-md: 0 8px 20px -8px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.45);
+    --elevation-lg: 0 24px 56px -16px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--line-strong);
+  --color-input: var(--input);
+  --color-control: var(--control);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-faint: var(--fg-faint);
+  --color-link: var(--link);
+  --color-ok: var(--status-ok);
+  --color-warn: var(--status-warn);
+  --color-bad: var(--status-bad);
+  --color-on-bad: var(--on-bad);
+  --color-pending: var(--status-pending);
+  --color-overlay: var(--overlay);
+  --color-brand-tile: var(--brand-tile);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-accent: var(--brand-accent);
+
+  --font-sans:
+    'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC',
+    'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  --font-mono:
+    'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono',
+    'Noto Sans Mono CJK SC', monospace;
+
+  /* 12 meta · 13 data · 14 body · 15 section · 20 page title · 28 metric */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-data: 0.8125rem;
+  --text-data--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-base--letter-spacing: -0.008em;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: -0.015em;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-2xl--letter-spacing: -0.02em;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-md);
+  --shadow-xl: var(--elevation-lg);
+
+  --animate-spin-slow: spin 3s linear infinite;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--border);
+  }
+
+  html {
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-variant-ligatures: none;
+  }
+
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--fg-faint);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--link) 24%, transparent);
+  }
+
+  /* Search fields draw their own clear button. */
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+/** Machine data: IDs, domains, fingerprints, timestamps. */
+@utility font-data {
+  font-family: var(--font-mono);
+  font-size: var(--text-data);
+  line-height: 1.25rem;
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/** Small uppercase mono label for brand tags and column-like captions. */
+@utility label-micro {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
