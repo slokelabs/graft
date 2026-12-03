@@ -13,7 +13,7 @@ symlinkJoin {
   ];
   meta = {
     description = "Graft host agent CLI and central server with embedded web console";
-    inherit (graft.meta) homepage platforms;
+    inherit (graft.meta) homepage license platforms;
     mainProgram = "graft";
   };
 }

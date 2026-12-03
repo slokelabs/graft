@@ -100,3 +100,7 @@ Need custom paths, group permissions, or `nginx -s reload`? Configure them local
 - [Deployment](docs/deployment.md) — Docker Compose, reverse proxies, prebuilt binaries, Nix / NixOS modules, and building from source
 - [Host Agent & Delivery](docs/agent.md) — `enroll`, `pull`, `daemon`, `acme.sh`-style flags, scheduling, and Nginx/Caddy snippets
 - [Configuration Reference](docs/configuration.md) — Environment variables, `graft.toml` options, and workspace layout
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

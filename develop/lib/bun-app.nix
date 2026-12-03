@@ -79,6 +79,7 @@ stdenvNoCC.mkDerivation (
     meta = {
       inherit description;
       homepage = "https://github.com/slokelabs/graft";
+      license = lib.licenses.asl20;
       mainProgram = pname;
       platforms = nodeModules.supportedSystems;
     };
