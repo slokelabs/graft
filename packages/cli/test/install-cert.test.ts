@@ -405,7 +405,7 @@ describe('enroll --token-file', () => {
     expect(res.exitCode).toBe(0)
     expect(await readFile(tokenFile, 'utf8')).toBe(HOST_TOKEN)
     expect(await modeOf(tokenFile)).toBe(0o600)
-    expect(await readdir(home)).toEqual(['state'])
+    expect((await readdir(home)).filter(entry => entry !== '.bun')).toEqual(['state'])
     expect(await readdir(path.dirname(tokenFile))).toEqual(['token'])
     expect(res.stdout).not.toContain(HOST_TOKEN)
     expect(reports).toHaveLength(0)

@@ -21,17 +21,17 @@ let
     x86_64-linux = {
       os = "linux";
       cpu = "x64";
-      hash = "sha256-c+M3Vy3vBL85FBNaHUbgf9EA9baeVW3tuYwk1Kq1gas=";
+      hash = "sha256-O3Gvjsf6MW757QzDEkFlevSZni83ZmxsrECN/08yRJ0=";
     };
     aarch64-linux = {
       os = "linux";
       cpu = "arm64";
-      hash = "sha256-o0EuDj4Cah8no//4MEeIzKb2Jdme9QGMr0ao3GG1ViI=";
+      hash = "sha256-oRUkJ5pPTjE4vkS8GMR5JJKxSmBrc5rydZHioSji6Kg=";
     };
     aarch64-darwin = {
       os = "darwin";
       cpu = "arm64";
-      hash = "sha256-zF/bEUqnWex1NYbxFQPWewPvWtt6MfMJ3Y7xvKVQ1qs=";
+      hash = "sha256-ANTr7guD1s0IJxV072vCh+33Szb8BftLyNd+WGx8bHk=";
     };
   };
 
@@ -104,7 +104,10 @@ stdenvNoCC.mkDerivation {
 
     mkdir -p "$out"
     find . -type d -name node_modules -prune -exec cp -R --parents {} "$out" \;
-    find "$out" -type d -name .cache -prune -exec rm -rf {} +
+    # Bun's isolated linker creates `.bin` symlinks concurrently and can race on
+    # cyclic/peer deps, causing non-deterministic fixed-output hashes across
+    # machines. Nix builds invoke entrypoints directly and do not use `.bin`.
+    find "$out" -type d \( -name .cache -o -name .bin \) -prune -exec rm -rf {} +
 
     runHook postInstall
   '';

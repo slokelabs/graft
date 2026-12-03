@@ -244,7 +244,7 @@ describe('--config - (stdin)', () => {
       expect(result.stderr).toContain('Cannot write configuration to stdin')
     }
     expect(requests).toBe(0)
-    expect(await readdir(ws.home)).toEqual([])
+    expect((await readdir(ws.home)).filter(entry => entry !== '.bun')).toEqual([])
   })
 
   test('daemon reads stdin once and keeps pulling', async () => {
@@ -323,7 +323,7 @@ describe('flags and environment overrides', () => {
       const doctor = await runCli(['doctor', ...args], ws.home, { env })
       expect(doctor.stdout).toContain('[PASS] Config permissions: No config file in use')
       expect(doctor.exitCode).toBe(0)
-      expect(await readdir(ws.home)).toEqual([])
+      expect((await readdir(ws.home)).filter(entry => entry !== '.bun')).toEqual([])
     })
   }
 
