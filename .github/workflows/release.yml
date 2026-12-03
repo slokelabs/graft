@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,13 +25,48 @@ jobs:
         working-directory: dist/release
         run: sha256sum --check --strict SHA256SUMS
 
-      - name: Smoke-test linux-x64 binaries
+      - name: Upload release binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-binaries
+          path: dist/release/
+          retention-days: 1
+          if-no-files-found: error
+
+  smoke:
+    needs: binaries
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cli: graft-linux-x64
+            server: graft-server-linux-x64
+          - os: macos-latest
+            cli: graft-darwin-arm64
+            server: graft-server-darwin-arm64
+          - os: windows-latest
+            cli: graft-windows-x64.exe
+            server: graft-server-windows-x64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Download release binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: release-binaries
+          path: dist/release
+
+      - name: Smoke-test Unix binaries
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
-          ./dist/release/graft-linux-x64 --version
+          cli="$PWD/dist/release/${{ matrix.cli }}"
+          server="$PWD/dist/release/${{ matrix.server }}"
+          chmod +x "$cli" "$server"
 
-          server="$PWD/dist/release/graft-server-linux-x64"
+          "$cli" --version
+
           work="$(mktemp -d)"
           pid=""
           cleanup() {
@@ -44,8 +78,8 @@ jobs:
           }
           trap cleanup EXIT
 
-          port="$(bun -e 'const s = Bun.serve({ port: 0, fetch: () => new Response() }); console.log(s.port); s.stop(true)')"
-          # Start outside the checkout so that only the embedded web UI is available.
+          port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+          # Start outside the checkout so only the embedded web UI is available.
           cd "$work"
           env -u GRAFT_WEB_DIR -u GRAFT_DB_PATH HOST=127.0.0.1 PORT="$port" GRAFT_DATA_DIR="$work/data" \
             "$server" >"$work/server.log" 2>&1 &
@@ -60,19 +94,159 @@ jobs:
           grep -qi '<!doctype html>' index.html
 
           asset="$(grep -o '/assets/[^"]*\.js' index.html | head -n 1)"
+          test -n "$asset"
           curl -fsS --max-time 5 -o /dev/null "$base$asset"
           grep -q 'web: embedded' server.log
 
           # The server must still be running, then stop promptly on SIGTERM.
           kill -TERM "$pid"
+          (
+            sleep 10 &
+            sleep_pid=$!
+            trap 'kill "$sleep_pid" 2>/dev/null || true; exit 0' TERM
+            wait "$sleep_pid" 2>/dev/null || true
+            kill -KILL "$pid" 2>/dev/null || true
+          ) >/dev/null 2>&1 &
+          killer=$!
           code=0
-          timeout 10 tail --pid="$pid" -f /dev/null
           wait "$pid" || code=$?
           pid=""
+          kill "$killer" 2>/dev/null || true
+          wait "$killer" 2>/dev/null || true
           test "$code" = 0 || test "$code" = 143
 
+      - name: Smoke-test Windows binaries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cli = (Resolve-Path "dist\release\${{ matrix.cli }}").Path
+          $server = (Resolve-Path "dist\release\${{ matrix.server }}").Path
+
+          & $cli --version
+          if ($LASTEXITCODE -ne 0) {
+            throw "CLI --version exited with code $LASTEXITCODE"
+          }
+
+          $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $listener.Start()
+          $port = $listener.LocalEndpoint.Port
+          $listener.Stop()
+
+          $work = Join-Path ([System.IO.Path]::GetTempPath()) ("graft-smoke-" + [System.Guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $work | Out-Null
+          $stdoutLog = Join-Path $work 'server.out.log'
+          $stderrLog = Join-Path $work 'server.err.log'
+
+          Remove-Item Env:GRAFT_WEB_DIR -ErrorAction SilentlyContinue
+          Remove-Item Env:GRAFT_DB_PATH -ErrorAction SilentlyContinue
+          $env:HOST = '127.0.0.1'
+          $env:PORT = "$port"
+          $env:GRAFT_DATA_DIR = Join-Path $work 'data'
+
+          $proc = $null
+          try {
+            $startArgs = @{
+              FilePath = $server
+              WorkingDirectory = $work
+              RedirectStandardOutput = $stdoutLog
+              RedirectStandardError = $stderrLog
+              NoNewWindow = $true
+              PassThru = $true
+            }
+            $proc = Start-Process @startArgs
+
+            $base = "http://127.0.0.1:$port"
+            $health = $null
+            for ($i = 0; $i -lt 30; $i++) {
+              if ($proc.HasExited) {
+                throw "Server exited prematurely with code $($proc.ExitCode)"
+              }
+              try {
+                $resp = Invoke-WebRequest -Uri "$base/health" -TimeoutSec 5
+                if ($resp.StatusCode -eq 200) {
+                  $health = $resp.Content
+                  break
+                }
+              } catch {
+                Start-Sleep -Seconds 1
+              }
+            }
+            if (-not $health -or $health -notmatch '"ok":true') {
+              throw "Unexpected /health response: $health"
+            }
+
+            $indexResp = Invoke-WebRequest -Uri "$base/" -TimeoutSec 5
+            if ($indexResp.StatusCode -ne 200) {
+              throw "Unexpected / status code: $($indexResp.StatusCode)"
+            }
+            $html = $indexResp.Content
+            if ($html -notmatch '(?i)<!doctype html>') {
+              throw 'Index response is not HTML'
+            }
+
+            $assetMatch = [regex]::Match($html, '/assets/[^"]+\.js')
+            if (-not $assetMatch.Success) {
+              throw 'Could not find embedded JS asset in index.html'
+            }
+            $assetResp = Invoke-WebRequest -Uri "$base$($assetMatch.Value)" -TimeoutSec 5
+            if ($assetResp.StatusCode -ne 200) {
+              throw "Unexpected asset status code: $($assetResp.StatusCode)"
+            }
+
+            if ($proc.HasExited) {
+              throw 'Server exited unexpectedly before shutdown'
+            }
+            Stop-Process -Id $proc.Id -Force
+            $proc.WaitForExit(10000) | Out-Null
+            if (-not $proc.HasExited) {
+              throw 'Server did not exit after Stop-Process'
+            }
+            $proc = $null
+
+            $outText = if (Test-Path $stdoutLog) { Get-Content -Path $stdoutLog -Raw } else { '' }
+            if ($outText -notmatch 'web: embedded') {
+              throw "Expected 'web: embedded' in server stdout log"
+            }
+          } finally {
+            if ($null -ne $proc -and -not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              $proc.WaitForExit(5000) | Out-Null
+            }
+            if (Test-Path $stdoutLog) {
+              Get-Content -Path $stdoutLog
+            }
+            if (Test-Path $stderrLog) {
+              Get-Content -Path $stderrLog
+            }
+            Remove-Item -Path $work -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix flake check
+      - run: nix build --no-link .#default
+
+  publish:
+    needs: [binaries, smoke, nix]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: release-binaries
+          path: dist/release
+
       - name: Publish GitHub release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
@@ -85,12 +259,15 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -108,7 +285,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          push: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
