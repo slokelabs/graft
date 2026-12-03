@@ -1,0 +1,29 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and how to reproduce it.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. v0.1.0, Linux x64 / Docker / NixOS / macOS / Windows
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or `graft doctor` output
+      description: Optional. Please redact any tokens (`gft_*`) or private keys before posting.
+      render: shell
+    validations:
+      required: false
