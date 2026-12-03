@@ -19,6 +19,34 @@ Graft puts ACME issuance and renewal on one small server (`graft-server`) and le
 - **Zero inbound ports** — Hosts only open outbound HTTPS connections (one-shot pulls via `systemd`/`cron`/`launchd`/Task Scheduler, or instant updates over SSE with `graft daemon`).
 - **Simple to run anywhere** — One single-file binary with the web console embedded (Linux glibc/musl, macOS, Windows), multi-arch Docker image, or declarative NixOS modules.
 
+## How it works
+
+```mermaid
+sequenceDiagram
+  actor Admin
+  participant Server as graft-server
+  participant Host as graft CLI
+
+  Admin->>Server: Create certificate grants and a single-use gft_enr_ token
+  Host->>Server: graft enroll
+  Server-->>Host: Consume gft_enr_ and return persistent gft_hst_
+
+  Host->>Server: GET bundle with If-None-Match
+  alt Unchanged
+    Server-->>Host: 304 Not Modified
+  else Updated
+    Server-->>Host: 200 bundle and SHA-256 checksums
+    Host->>Host: Write the private key first, then the certificate files
+    Host->>Host: Run local reload hooks
+    Host->>Server: Report status
+  end
+
+  Server--)Host: Renewal push on outbound SSE /api/v1/agent/events
+  Note over Host: A host scheduler runs graft pull on its own tick
+```
+
+See [Architecture & Security](docs/architecture.md) for the full topology and security model.
+
 ## Console Preview
 
 ![Graft admin console walkthrough](docs/assets/demo.gif)
