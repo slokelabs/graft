@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run release:build
+
+      - name: Verify checksums
+        working-directory: dist/release
+        run: sha256sum --check --strict SHA256SUMS
+
+      - name: Smoke-test linux-x64 binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./dist/release/graft-linux-x64 --version
+
+          server="$PWD/dist/release/graft-server-linux-x64"
+          work="$(mktemp -d)"
+          pid=""
+          cleanup() {
+            if [ -n "$pid" ]; then
+              kill -KILL "$pid" 2>/dev/null || true
+            fi
+            cat "$work/server.log" 2>/dev/null || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+
+          port="$(bun -e 'const s = Bun.serve({ port: 0, fetch: () => new Response() }); console.log(s.port); s.stop(true)')"
+          # Start outside the checkout so that only the embedded web UI is available.
+          cd "$work"
+          env -u GRAFT_WEB_DIR -u GRAFT_DB_PATH HOST=127.0.0.1 PORT="$port" GRAFT_DATA_DIR="$work/data" \
+            "$server" >"$work/server.log" 2>&1 &
+          pid=$!
+
+          base="http://127.0.0.1:$port"
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused --max-time 5 -o health.json "$base/health"
+          grep -q '"ok":true' health.json
+
+          status="$(curl -sS --max-time 5 -o index.html -w '%{http_code}' "$base/")"
+          test "$status" = 200
+          grep -qi '<!doctype html>' index.html
+
+          asset="$(grep -o '/assets/[^"]*\.js' index.html | head -n 1)"
+          curl -fsS --max-time 5 -o /dev/null "$base$asset"
+          grep -q 'web: embedded' server.log
+
+          # The server must still be running, then stop promptly on SIGTERM.
+          kill -TERM "$pid"
+          code=0
+          timeout 10 tail --pid="$pid" -f /dev/null
+          wait "$pid" || code=$?
+          pid=""
+          test "$code" = 0 || test "$code" = 143
+
+      - name: Publish GitHub release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          # Keeps pre-releases out of the `releases/latest` URL used by the installers.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            dist/release/graft-*
+            dist/release/SHA256SUMS
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          # `latest` is added automatically for stable semver tags only.
+          flavor: latest=auto
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
