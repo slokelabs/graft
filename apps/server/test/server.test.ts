@@ -186,6 +186,7 @@ describe('Graft server auth', () => {
       },
     })
     expect(res.status).toBe(201)
+    expect(res.headers.get('set-cookie')).not.toMatch(/;\s*secure\b/i)
     const body = await json(res)
     expect(body.user.username).toBe('admin')
     expect(body.issuer.kind).toBe('local_ca')
@@ -222,6 +223,24 @@ describe('Graft server auth', () => {
       body: { identifier: 'admin@example.com', password: 'supersecret1' },
     })
     expect(byEmail.status).toBe(200)
+  })
+
+  test('session cookies are Secure behind HTTPS forwarding', async () => {
+    const headers = { 'x-forwarded-proto': ' HTTPS , http' }
+    const res = await request(client.app, 'http://localhost:4000/api/v1/auth/login', {
+      method: 'POST',
+      headers,
+      body: { identifier: 'admin', password: 'supersecret1' },
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('set-cookie')).toMatch(/;\s*secure\b/i)
+
+    const logout = await request(client.app, 'http://localhost:4000/api/v1/auth/logout', {
+      method: 'POST',
+      headers,
+      cookie: sessionCookie(res),
+    })
+    expect(logout.headers.get('set-cookie')).toMatch(/;\s*secure\b/i)
   })
 
   test('logout clears the session', async () => {
@@ -647,13 +666,23 @@ describe('Graft admin API tokens & audit', () => {
     expect((await json(patchRes)).settings.defaultLocale).toBe('zh')
   })
 
-  test('change password requires current password and updates login', async () => {
+  test('changing a password updates login and revokes other sessions', async () => {
+    const otherLogin = await request(client.app, '/api/v1/auth/login', {
+      method: 'POST',
+      body: { identifier: 'admin', password: 'supersecret1' },
+    })
+    expect(otherLogin.status).toBe(200)
+    const otherCookie = sessionCookie(otherLogin)
+    expect(otherCookie).toBeTruthy()
+
     const res = await request(client.app, '/api/v1/admin/settings/password', {
       method: 'POST',
       cookie: client.cookie,
       body: { currentPassword: 'supersecret1', newPassword: 'newsecret1' },
     })
     expect(res.status).toBe(200)
+    expect((await request(client.app, '/api/v1/admin/settings', { cookie: client.cookie })).status).toBe(200)
+    expect((await request(client.app, '/api/v1/admin/settings', { cookie: otherCookie })).status).toBe(401)
 
     // Old password no longer works.
     const oldLogin = await request(client.app, '/api/v1/auth/login', {
@@ -748,7 +777,8 @@ describe('Graft SSE, renewal & public endpoints', () => {
     expect(script).toContain('shasum -a 256')
     expect(script).toContain('aarch64 | arm64) arch=arm64')
     expect(script).toContain('/lib/ld-musl-*')
-    expect(script).toContain('enroll --server "$server" --token "$token"')
+    expect(script).toContain('export GRAFT_ENROLL_TOKEN="$token"\n  "$GRAFT_BIN" enroll --server "$server"\n')
+    expect(script).not.toContain('--token')
 
     const check = Bun.spawnSync(['sh', '-n'], {
       stdin: Buffer.from(script),
@@ -762,7 +792,8 @@ describe('Graft SSE, renewal & public endpoints', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     const script = await res.text()
-    expect(script).toContain('GRAFT_ENROLL_TOKEN')
+    expect(script).toContain('$env:GRAFT_ENROLL_TOKEN = $token\n  & $graft enroll --server $server\n')
+    expect(script).not.toContain('--token')
     expect(script).toContain('graft-windows-x64.exe')
     expect(script).toContain('SHA256SUMS')
     expect(script).toContain('Get-FileHash -Algorithm SHA256')

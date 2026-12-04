@@ -15,7 +15,7 @@ import { authRoutes } from './http/auth-routes'
 import { ApiError } from './http/errors'
 import { publicRoutes } from './http/public-routes'
 import { registerEmbeddedWebRoutes, registerWebRoutes } from './http/web-routes'
-import { settingsRepo, usersRepo } from './repo'
+import { renewalRepo, settingsRepo, usersRepo } from './repo'
 import { createAgentSseHub, createHttp01Store, createScheduler, createSseHub } from './services'
 
 export type { EmbeddedWebAssets } from './http/web-routes'
@@ -87,6 +87,7 @@ export function buildApp(ctx: AppContext): Hono {
 export async function createServer(options: CreateServerOptions = {}): Promise<GraftServer> {
   const config = resolveConfig(options)
   const db = openDatabase(config)
+  renewalRepo.resetRunningOnStartup(db)
 
   const http01Store = createHttp01Store()
   const sse = createSseHub()
@@ -97,6 +98,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<G
     db,
     config,
     instanceId,
+    inFlightRenewalJobIds: new Set(),
     startedAt: Date.now(),
     http01Store,
     sse,

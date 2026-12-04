@@ -406,8 +406,16 @@ export const usersRepo = {
     return mapUser(usersRepo.findById(db, user.id)!)
   },
 
-  updatePassword(db: Database, id: string, passwordHash: string): void {
-    db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id])
+  updatePassword(db: Database, id: string, passwordHash: string, keepSessionId: string | null = null): void {
+    db.transaction(() => {
+      db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id])
+      if (keepSessionId === null) {
+        db.run('DELETE FROM sessions WHERE user_id = ?', [id])
+      }
+      else {
+        db.run('DELETE FROM sessions WHERE user_id = ? AND id != ?', [id, keepSessionId])
+      }
+    })()
   },
 }
 
@@ -1656,6 +1664,10 @@ export function hostDetail(db: Database, hostId: string): HostDetail | null {
 const LEASE_MS = 5 * 60 * 1000
 
 export const renewalRepo = {
+  resetRunningOnStartup(db: Database): void {
+    db.run('UPDATE renewal_jobs SET status = \'pending\', locked_at = NULL, locked_by = NULL WHERE status = \'running\'')
+  },
+
   upsert(db: Database, certId: string, scheduledAt: number): void {
     const existing = db
       .query<{ id: string }, [string]>(
@@ -1676,40 +1688,53 @@ export const renewalRepo = {
     )
   },
 
-  claimNext(db: Database, instanceId: string, now: number): RenewalJobRow | null {
-    const claimed = db
-      .query<{ id: string }, [string, number, number, number, number]>(
+  claimNext(
+    db: Database,
+    instanceId: string,
+    now: number,
+    inFlightJobIds: ReadonlySet<string> = new Set(),
+  ): RenewalJobRow | null {
+    return db
+      .query<RenewalJobRow, [string, number, number, number, number, string]>(
         `UPDATE renewal_jobs
            SET status = 'running', locked_by = ?, locked_at = ?, started_at = ?, attempts = attempts + 1
          WHERE id = (
            SELECT id FROM renewal_jobs
-            WHERE status = 'pending' AND scheduled_at <= ?
-              AND (locked_at IS NULL OR locked_at < ?)
+            WHERE ((status = 'pending' AND scheduled_at <= ?)
+               OR (status = 'running' AND locked_at IS NOT NULL AND locked_at < ?)
+            ) AND id NOT IN (SELECT value FROM json_each(?))
             ORDER BY scheduled_at LIMIT 1
          )
-         RETURNING id`,
+         RETURNING *`,
       )
-      .get(instanceId, now, now, now, now - LEASE_MS)
-    if (!claimed)
-      return null
-    return db.query<RenewalJobRow, [string]>('SELECT * FROM renewal_jobs WHERE id = ?').get(claimed.id)
+      .get(instanceId, now, now, now, now - LEASE_MS, JSON.stringify([...inFlightJobIds]))
   },
 
-  complete(db: Database, id: string, status: 'done' | 'failed', error: string | null): void {
-    db.run('UPDATE renewal_jobs SET status = ?, error = ?, completed_at = ? WHERE id = ?', [
-      status,
-      error,
-      Date.now(),
-      id,
-    ])
+  complete(db: Database, job: RenewalJobRow, status: 'done' | 'failed', error: string | null): void {
+    db.run(
+      `UPDATE renewal_jobs SET status = ?, error = ?, completed_at = ?, locked_at = NULL, locked_by = NULL
+       WHERE id = ? AND status = 'running' AND attempts = ?`,
+      [
+        status,
+        error,
+        Date.now(),
+        job.id,
+        job.attempts,
+      ],
+    )
   },
 
-  retryLater(db: Database, id: string, scheduledAt: number, error: string | null): void {
-    db.run('UPDATE renewal_jobs SET status = \'pending\', error = ?, scheduled_at = ? WHERE id = ?', [
-      error,
-      scheduledAt,
-      id,
-    ])
+  retryLater(db: Database, job: RenewalJobRow, scheduledAt: number, error: string | null): void {
+    db.run(
+      `UPDATE renewal_jobs SET status = 'pending', error = ?, scheduled_at = ?, locked_at = NULL, locked_by = NULL
+       WHERE id = ? AND status = 'running' AND attempts = ?`,
+      [
+        error,
+        scheduledAt,
+        job.id,
+        job.attempts,
+      ],
+    )
   },
 
   /** Certs whose active version is due for renewal and not yet queued. */

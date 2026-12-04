@@ -1,4 +1,4 @@
-import type { AgentCertManifestEntry, AgentConfigResponse } from '@graft/contract'
+import type { AgentCertManifestEntry, AgentConfigResponse, AgentStatusReport } from '@graft/contract'
 import type { Context } from 'hono'
 import type { AppContext } from '../context'
 import type { HostRow, TokenRow } from '../repo'
@@ -31,6 +31,20 @@ import { parseBody } from './validate'
 interface HostAuth {
   token: TokenRow
   host: HostRow
+}
+
+const MAX_HOOK_OUTPUT_LENGTH = 256 * 1024
+const HOOK_OUTPUT_TRUNCATED = '\n\n[hook output truncated]'
+
+function formatHookEntry(hook: AgentStatusReport['hooks'][number]): string {
+  const command = hook.exitCode === 0
+    ? `$ ${hook.command}`
+    : `$ ${hook.command} [exit ${hook.exitCode}]`
+  return [
+    command,
+    hook.stdout.trim(),
+    hook.stderr.trim(),
+  ].filter(Boolean).join('\n')
 }
 
 function resolveHost(ctx: AppContext, c: Context): HostAuth | null {
@@ -351,17 +365,33 @@ export function agentRoutes(ctx: AppContext): Hono {
     })
     noteHostCheckin(ctx, auth.host.id)
 
+    const deployErrorCertIds = new Set(body.certificates
+      .filter(item => item.status === 'deploy_error')
+      .map(item => item.certificateId))
+    const failures: Array<{ certificateId: string, error: string | null, exitCode?: number }> = []
     for (const item of body.certificates) {
+      // The bundle GET already records the HTTP 304 event.
+      if (item.status === 'not_modified')
+        continue
       const grant = hostsRepo.grant(ctx.db, auth.host.id, item.certificateId)
       if (!grant)
         continue
       const version = grant.pinned_version_id
         ? certRepo.versionById(ctx.db, grant.pinned_version_id)
         : certRepo.activeVersion(ctx.db, item.certificateId)
-      if (item.status === 'deployed' && item.fingerprint) {
+      if (item.status === 'deployed') {
+        const preserveError = Number(deployErrorCertIds.has(item.certificateId))
         ctx.db.run(
-          'UPDATE host_grants SET applied_fingerprint = ?, last_applied_at = ?, last_hook_exit_code = 0, last_hook_output = NULL WHERE id = ?',
-          [item.fingerprint, now, grant.id],
+          `UPDATE host_grants SET applied_fingerprint = ?, last_applied_at = ?,
+           last_hook_exit_code = CASE WHEN ? THEN last_hook_exit_code ELSE NULL END,
+           last_hook_output = CASE WHEN ? THEN last_hook_output ELSE NULL END WHERE id = ?`,
+          [
+            item.fingerprint || grant.applied_fingerprint,
+            now,
+            preserveError,
+            preserveError,
+            grant.id,
+          ],
         )
         pullEventsRepo.insert(ctx.db, {
           id: createId('pullEvent'),
@@ -389,9 +419,7 @@ export function agentRoutes(ctx: AppContext): Hono {
           fingerprint: item.fingerprint ?? null,
           message: item.error ?? null,
         })
-        await sendWebhook(ctx, 'host.apply_failed', {
-          hostId: auth.host.id,
-          hostName: auth.host.name,
+        failures.push({
           certificateId: item.certificateId,
           error: item.error ?? null,
         })
@@ -408,30 +436,31 @@ export function agentRoutes(ctx: AppContext): Hono {
           message: null,
         })
       }
-      else if (item.status === 'not_modified') {
-        pullEventsRepo.insert(ctx.db, {
-          id: createId('pullEvent'),
-          hostId: auth.host.id,
-          certificateId: item.certificateId,
-          versionId: item.versionId ?? version?.id ?? null,
-          eventType: 'not_modified',
-          httpStatus: null,
-          fingerprint: item.fingerprint ?? null,
-          message: null,
-        })
-      }
     }
 
+    const hookResults = new Map<string, { certificateId: string, exitCode: number, output: string, truncated: boolean }>()
     for (const hook of body.hooks) {
       const grant = hostsRepo.grant(ctx.db, auth.host.id, hook.certificateId)
       if (!grant)
         continue
-      const output = hook.stderr || hook.stdout
-      ctx.db.run('UPDATE host_grants SET last_hook_exit_code = ?, last_hook_output = ? WHERE id = ?', [
-        hook.exitCode,
-        output,
-        grant.id,
-      ])
+      const entry = formatHookEntry(hook)
+      const result = hookResults.get(grant.id) ?? {
+        certificateId: hook.certificateId,
+        exitCode: 0,
+        output: '',
+        truncated: false,
+      }
+      result.exitCode = hook.exitCode || result.exitCode
+      if (!result.truncated) {
+        const output = result.output
+          ? `${result.output}\n\n${entry}`
+          : entry
+        result.truncated = output.length > MAX_HOOK_OUTPUT_LENGTH
+        result.output = result.truncated
+          ? output.slice(0, MAX_HOOK_OUTPUT_LENGTH - HOOK_OUTPUT_TRUNCATED.length).trimEnd() + HOOK_OUTPUT_TRUNCATED
+          : output
+      }
+      hookResults.set(grant.id, result)
       pullEventsRepo.insert(ctx.db, {
         id: createId('pullEvent'),
         hostId: auth.host.id,
@@ -442,20 +471,34 @@ export function agentRoutes(ctx: AppContext): Hono {
           : 'hook_error',
         httpStatus: null,
         fingerprint: null,
-        message: output || null,
+        message: entry,
       })
       if (hook.exitCode !== 0) {
-        await sendWebhook(ctx, 'host.apply_failed', {
-          hostId: auth.host.id,
-          hostName: auth.host.name,
+        failures.push({
           certificateId: hook.certificateId,
           exitCode: hook.exitCode,
-          error: output || null,
+          error: hook.stderr || hook.stdout || null,
         })
       }
     }
+    for (const [grantId, result] of hookResults) {
+      if (result.exitCode === 0 && deployErrorCertIds.has(result.certificateId))
+        continue
+      ctx.db.run('UPDATE host_grants SET last_hook_exit_code = ?, last_hook_output = ? WHERE id = ?', [
+        result.exitCode,
+        result.output,
+        grantId,
+      ])
+    }
 
     ctx.sse.broadcast({ type: 'host.updated', entityId: auth.host.id, timestamp: now })
+    for (const failure of failures) {
+      await sendWebhook(ctx, 'host.apply_failed', {
+        hostId: auth.host.id,
+        hostName: auth.host.name,
+        ...failure,
+      })
+    }
     return c.json({ ok: true })
   })
 

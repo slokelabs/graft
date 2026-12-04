@@ -160,7 +160,8 @@ main() {
     install_graft
   fi
 
-  "$GRAFT_BIN" enroll --server "$server" --token "$token"
+  export GRAFT_ENROLL_TOKEN="$token"
+  "$GRAFT_BIN" enroll --server "$server"
 
   echo "Graft agent enrolled with $server"
 }
@@ -257,7 +258,8 @@ function powershellInstallScript(ctx: AppContext): string {
     }
   }
 
-  & $graft enroll --server $server --token $token
+  $env:GRAFT_ENROLL_TOKEN = $token
+  & $graft enroll --server $server
   if ($LASTEXITCODE -ne 0) {
     throw "graft enroll failed with exit code $LASTEXITCODE"
   }

@@ -29,6 +29,7 @@ export interface AppContext {
   db: Database
   config: ResolvedConfig
   instanceId: string
+  inFlightRenewalJobIds: Set<string>
   startedAt: number
   http01Store: Http01Store
   sse: SseHub

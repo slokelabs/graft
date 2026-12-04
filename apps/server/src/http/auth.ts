@@ -4,7 +4,7 @@ import type { AppContext } from '../context'
 import { SESSION_COOKIE_NAME } from '@graft/contract'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { randomTokenBytes, sha256Hex } from '../crypto'
-import { sessionsRepo, tokensRepo, usersRepo } from '../repo'
+import { sessionsRepo, settingsRepo, tokensRepo, usersRepo } from '../repo'
 import { forbidden, unauthorized } from './errors'
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -102,6 +102,14 @@ export function requireAdmin(ctx: AppContext): MiddlewareHandler {
   }
 }
 
+function secureSessionCookie(ctx: AppContext, c: Context): boolean {
+  const forwardedProto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+  const { protocol, hostname } = new URL(c.req.url)
+  return forwardedProto === 'https'
+    || protocol === 'https:'
+    || (hostname !== 'localhost' && hostname !== '127.0.0.1' && settingsRepo.get(ctx.db).publicUrl.startsWith('https://'))
+}
+
 export function createSession(ctx: AppContext, c: Context, userId: string): void {
   const token = randomTokenBytes(32)
   sessionsRepo.create(ctx.db, {
@@ -114,6 +122,7 @@ export function createSession(ctx: AppContext, c: Context, userId: string): void
   })
   setCookie(c, SESSION_COOKIE_NAME, token, {
     httpOnly: true,
+    secure: secureSessionCookie(ctx, c),
     sameSite: 'Lax',
     path: '/',
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
@@ -125,7 +134,10 @@ export function clearSession(ctx: AppContext, c: Context): void {
   if (cookie) {
     sessionsRepo.deleteByTokenHash(ctx.db, sha256Hex(cookie))
   }
-  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' })
+  deleteCookie(c, SESSION_COOKIE_NAME, {
+    path: '/',
+    secure: secureSessionCookie(ctx, c),
+  })
 }
 
 /** Actor name for audit entries derived from the current principal. */
