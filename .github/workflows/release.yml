@@ -246,6 +246,11 @@ jobs:
           name: release-binaries
           path: dist/release
 
+      - name: Prepare release metadata
+        id: release_meta
+        shell: bash
+        run: echo "image_tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -253,6 +258,22 @@ jobs:
           fail_on_unmatched_files: true
           # Keeps pre-releases out of the `releases/latest` URL used by the installers.
           prerelease: ${{ contains(github.ref_name, '-') }}
+          body: |
+            ### Docker
+
+            ```bash
+            docker pull ghcr.io/slokelabs/graft:${{ steps.release_meta.outputs.image_tag }}
+            ```
+
+            Published for `linux/amd64` and `linux/arm64`.
+
+            ### Checksum Verification
+
+            ```bash
+            sha256sum --check --ignore-missing SHA256SUMS
+            ```
+
+            Docs: [Graft Wiki](https://github.com/slokelabs/graft/wiki)
           files: |
             dist/release/graft-*
             dist/release/SHA256SUMS
