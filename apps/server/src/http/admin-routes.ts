@@ -843,6 +843,7 @@ export function adminRoutes(ctx: AppContext): Hono {
     try {
       const res = await fetch(settings.webhookUrl, {
         method: 'POST',
+        signal: AbortSignal.timeout(10_000),
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           event: 'test',
@@ -874,7 +875,9 @@ export function adminRoutes(ctx: AppContext): Hono {
     if (!ok)
       throw new ApiError(400, 'INVALID_CREDENTIALS', 'Current password is incorrect')
     const passwordHash = await Bun.password.hash(body.newPassword, { algorithm: 'argon2id' })
-    usersRepo.updatePassword(ctx.db, row.id, passwordHash)
+    if (usersRepo.findById(ctx.db, row.id)?.password_hash !== row.password_hash)
+      throw conflict('PASSWORD_CHANGED', 'Password changed during this request')
+    usersRepo.updatePassword(ctx.db, row.id, passwordHash, principal.sessionId)
     audit(ctx, {
       actorType: 'user',
       actorId: row.id,

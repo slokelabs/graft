@@ -607,10 +607,10 @@ export const AgentStatusReportSchema = z.object({
   hooks: z.array(
     z.object({
       certificateId: z.string(),
-      command: z.string(),
+      command: z.string().max(16_384).transform(value => value.slice(0, 4096)),
       exitCode: z.number().int(),
-      stdout: z.string().default(''),
-      stderr: z.string().default(''),
+      stdout: z.string().max(262_144).default('').transform(value => value.slice(0, 65_536)),
+      stderr: z.string().max(262_144).default('').transform(value => value.slice(0, 65_536)),
     }),
   ).default([]),
 })

@@ -6,7 +6,7 @@ The `graft` CLI enrolls a host, fetches granted certificates over outbound HTTPS
 
 ## Enrollment and delivery flow
 
-An enrollment token is single-use, bound to one host, and expires after 15 minutes. Certificate grants live on the host. `graft enroll` spends `gft_enr_` and receives a persistent `gft_hst_`.
+An enrollment token is single-use, bound to one host, and expires after 15 minutes. Certificate grants are managed on `graft-server`. The host only controls local delivery paths, permissions, and reload hooks. `graft enroll` spends `gft_enr_` and receives a persistent `gft_hst_`.
 
 ```mermaid
 sequenceDiagram
@@ -67,6 +67,7 @@ Default directories:
 
 - **As root**: state goes to `/var/lib/graft` and certificates to `/etc/graft/certs`.
 - **As any other user**: both live under `~/.local/share/graft`, with certificates in `certs/`.
+- **On Windows**: config is `%APPDATA%\graft\config.toml`, state is `%LOCALAPPDATA%\graft\data`, and certificates are `%LOCALAPPDATA%\graft\certs`. `graft install windows` defaults its scheduled task to `%ProgramData%\graft\graft.toml`.
 
 ## Keeping certificates current
 

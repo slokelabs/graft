@@ -6,7 +6,7 @@
 # machine, so the hash of every system can be refreshed from a single host.
 #
 # After changing `bun.lock`, update the hashes below: set one to `lib.fakeHash`,
-# build, and copy the hash reported by Nix. See "Nix" in README.md.
+# build, and copy the hash reported by Nix. See "Nix and NixOS" in docs/deployment.md.
 {
   lib,
   stdenvNoCC,

@@ -4,13 +4,15 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import * as acme from '@graft/acme'
 import { createId } from '@graft/contract'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { createServer } from '../src/app'
 import { resolveConfig } from '../src/config'
 import { decryptSecret, encryptSecret, sha256Hex } from '../src/crypto'
 import { LOGIN_FAILURE_LIMIT, LOGIN_LOCKOUT_SECONDS } from '../src/http/auth-routes'
-import { certRepo, renewalRepo } from '../src/repo'
+import { certRepo, renewalRepo, usersRepo } from '../src/repo'
+import { sendWebhook } from '../src/services'
 
 const MASTER_KEY = 'ab'.repeat(32)
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -69,6 +71,7 @@ async function request(
     body?: unknown
     cookie?: string | null
     headers?: Record<string, string>
+    peerIp?: string
   } = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers ?? {})
@@ -79,7 +82,12 @@ async function request(
     headers.set('content-type', 'application/json')
     payload = JSON.stringify(init.body)
   }
-  return app.request(path, { method: init.method ?? 'GET', headers, body: payload })
+  const env = init.peerIp
+    ? {
+        requestIP: () => ({ address: init.peerIp }),
+      }
+    : undefined
+  return app.request(path, { method: init.method ?? 'GET', headers, body: payload }, env)
 }
 
 function sessionCookie(res: Response): string | null {
@@ -308,6 +316,115 @@ describe('auth, RBAC, and rate limiting', () => {
       body: { identifier: 'admin', password: 'supersecret1' },
     })
     expect(admin.status).toBe(200)
+  })
+
+  test('concurrent login requests share a limit per IP and case-insensitive identifier', async () => {
+    const verify = spyOn(Bun.password, 'verify').mockImplementation(async () => {
+      await Bun.sleep(25)
+      return false
+    })
+    const headers = { 'x-forwarded-for': '192.0.2.10' }
+    const peerIp = '127.0.0.1'
+    try {
+      const responses = await Promise.all(Array.from({ length: LOGIN_FAILURE_LIMIT + 3 }, () => (
+        request(client.app, '/api/v1/auth/login', {
+          method: 'POST',
+          headers,
+          peerIp,
+          body: { identifier: 'admin', password: 'wrong-password' },
+        })
+      )))
+      expect(verify).toHaveBeenCalledTimes(LOGIN_FAILURE_LIMIT)
+      expect(responses.filter(res => res.status === 401)).toHaveLength(LOGIN_FAILURE_LIMIT - 1)
+      expect(responses.filter(res => res.status === 429)).toHaveLength(4)
+    }
+    finally {
+      verify.mockRestore()
+    }
+
+    const sameBucket = await request(client.app, '/api/v1/auth/login', {
+      method: 'POST',
+      headers,
+      peerIp,
+      body: { identifier: 'ADMIN', password: 'wrong-password' },
+    })
+    expect(sameBucket.status).toBe(429)
+    const otherIp = await request(client.app, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '192.0.2.11' },
+      peerIp,
+      body: { identifier: 'admin', password: 'supersecret1' },
+    })
+    expect(otherIp.status).toBe(200)
+
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.now() + LOGIN_LOCKOUT_SECONDS * 1000)
+    try {
+      const afterWindow = await request(client.app, '/api/v1/auth/login', {
+        method: 'POST',
+        headers,
+        peerIp,
+        body: { identifier: 'admin', password: 'supersecret1' },
+      })
+      expect(afterWindow.status).toBe(200)
+    }
+    finally {
+      clock.mockRestore()
+    }
+  })
+
+  test.each([
+    ['with a non-loopback peer', '198.51.100.1'],
+    ['without socket metadata', undefined],
+  ])('direct login %s ignores rotating forwarded IPs', async (_label, peerIp) => {
+    for (let attempt = 1; attempt <= LOGIN_FAILURE_LIMIT + 1; attempt++) {
+      const res = await request(client.app, '/api/v1/auth/login', {
+        method: 'POST',
+        peerIp,
+        headers: { 'x-forwarded-for': `203.0.113.${attempt}` },
+        body: { identifier: 'direct-intruder', password: 'nope' },
+      })
+      expect(res.status).toBe(attempt < LOGIN_FAILURE_LIMIT
+        ? 401
+        : 429)
+    }
+  })
+
+  test('proxied login attempts also share a per-identifier limit across client IPs', async () => {
+    for (let attempt = 1; attempt <= 21; attempt++) {
+      const res = await request(client.app, '/api/v1/auth/login', {
+        method: 'POST',
+        peerIp: '::ffff:127.0.0.1',
+        headers: { 'x-forwarded-for': `192.0.2.1, 203.0.113.${attempt}` },
+        body: { identifier: 'proxied-intruder', password: 'nope' },
+      })
+      expect(res.status).toBe(attempt < 20
+        ? 401
+        : 429)
+    }
+  })
+
+  test('a password reset without a current session revokes every session for the user', async () => {
+    const isolated = (await setupClient()).client
+    try {
+      const login = await request(isolated.app, '/api/v1/auth/login', {
+        method: 'POST',
+        body: { identifier: 'admin', password: 'supersecret1' },
+      })
+      expect(login.status).toBe(200)
+      const { user } = await json(login)
+      usersRepo.updatePassword(isolated.server.db, user.id, await Bun.password.hash('newsecret1'))
+      for (const cookie of [
+        isolated.cookie,
+        sessionCookie(login),
+      ]) {
+        expect(cookie).toBeTruthy()
+        const status = await request(isolated.app, '/api/v1/auth/status', { cookie })
+        expect((await json(status)).authenticated).toBe(false)
+      }
+    }
+    finally {
+      stopClient(isolated)
+    }
   })
 
   test('viewer API tokens can read admin collections and cannot mutate', async () => {
@@ -668,7 +785,7 @@ describe('lifecycle and renewal conflicts', () => {
     }
   })
 
-  test('concurrent claimNext hands one due job to a single caller', async () => {
+  test('claimNext awards a due job once and reclaims it after its lease expires', async () => {
     const certificate = await issueCert(client, issuer.id, 'lease.example.com')
     const now = Date.now()
     renewalRepo.upsert(client.server.db, certificate.id, now)
@@ -678,8 +795,94 @@ describe('lifecycle and renewal conflicts', () => {
     ])
     const won = claims.filter(job => job !== null)
     expect(won).toHaveLength(1)
-    expect(won[0]!.certificate_id).toBe(certificate.id)
-    expect(renewalRepo.claimNext(client.server.db, 'worker-c', now)).toBeNull()
+    const first = won[0]!
+    expect(first.certificate_id).toBe(certificate.id)
+    const leaseEnd = now + 5 * 60 * 1000
+    expect(renewalRepo.claimNext(client.server.db, 'worker-c', leaseEnd)).toBeNull()
+
+    const reclaimed = renewalRepo.claimNext(client.server.db, 'worker-c', leaseEnd + 1)
+    expect(reclaimed).toMatchObject({
+      id: first.id,
+      status: 'running',
+      attempts: 2,
+      locked_by: 'worker-c',
+      locked_at: leaseEnd + 1,
+      started_at: leaseEnd + 1,
+    })
+    renewalRepo.complete(client.server.db, first, 'failed', 'stale worker')
+    expect(client.server.db.query('SELECT status FROM renewal_jobs WHERE id = ?').get(first.id)).toEqual({ status: 'running' })
+    renewalRepo.complete(client.server.db, reclaimed!, 'done', null)
+  })
+
+  test('manual renewal skips a still-running job after its lease expires', async () => {
+    const certificate = await issueCert(client, issuer.id, 'slow-renewal.example.com')
+    const issue = acme.issueWithLocalCa
+    const started = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const renewal = spyOn(acme, 'issueWithLocalCa').mockImplementationOnce(async (options) => {
+      started.resolve()
+      await release.promise
+      return issue(options)
+    })
+    const renew = () => request(client.app, `/api/v1/admin/certificates/${certificate.id}/renew`, {
+      method: 'POST',
+      cookie: client.cookie,
+    })
+    const first = renew()
+    try {
+      await Promise.race([
+        started.promise,
+        first.then(() => {
+          throw new Error('Renewal finished before issuance started')
+        }),
+      ])
+      client.server.db.run('UPDATE renewal_jobs SET locked_at = ? WHERE certificate_id = ?', [
+        Date.now() - 5 * 60 * 1000 - 1,
+        certificate.id,
+      ])
+      expect((await renew()).status).toBe(200)
+      expect(renewal).toHaveBeenCalledTimes(1)
+      expect(certRepo.versions(client.server.db, certificate.id)).toHaveLength(1)
+      release.resolve()
+      expect((await first).status).toBe(200)
+      expect(certRepo.versions(client.server.db, certificate.id)).toHaveLength(2)
+    }
+    finally {
+      release.resolve()
+      await first
+      renewal.mockRestore()
+    }
+  })
+
+  test('server startup makes a persisted running renewal immediately claimable', async () => {
+    const certificate = await issueCert(client, issuer.id, 'restart.example.com')
+    const now = Date.now()
+    renewalRepo.upsert(client.server.db, certificate.id, now)
+    const running = renewalRepo.claimNext(client.server.db, 'stopped-worker', now)!
+    expect(running.certificate_id).toBe(certificate.id)
+
+    const dbPath = join(client.dataDir, 'restart.db')
+    client.server.db.run('VACUUM INTO ?', [dbPath])
+    renewalRepo.complete(client.server.db, running, 'done', null)
+    const restarted = await createServer({
+      dbPath,
+      dataDir: client.dataDir,
+      masterKey: MASTER_KEY,
+      startScheduler: false,
+      webDir: null,
+    })
+    try {
+      const job = restarted.db.query('SELECT status, locked_at, locked_by FROM renewal_jobs WHERE id = ?').get(running.id)
+      expect(job).toEqual({ status: 'pending', locked_at: null, locked_by: null })
+      expect(renewalRepo.claimNext(restarted.db, restarted.ctx.instanceId, now)).toMatchObject({
+        id: running.id,
+        status: 'running',
+        attempts: 2,
+      })
+    }
+    finally {
+      restarted.stop()
+    }
   })
 })
 
@@ -877,6 +1080,23 @@ describe('agent enrollment, bundles, and SSE', () => {
     expect(await cached.text()).toBe('')
     expect(cached.headers.get('etag')).toBe(etag)
 
+    const status = await request(client.app, '/api/v1/agent/status', {
+      method: 'POST',
+      headers: bearer(grantedToken),
+      body: {
+        certificates: [
+          { certificateId: certId, fingerprint: bundle.fingerprint, status: 'not_modified' },
+        ],
+      },
+    })
+    expect(status.status).toBe(200)
+    const cachedEvents = client.server.db.query(
+      'SELECT http_status FROM pull_events WHERE host_id = ? AND certificate_id = ? AND event_type = \'not_modified\'',
+    ).all(grantedHostId, certId)
+    expect(cachedEvents).toEqual([
+      { http_status: 304 },
+    ])
+
     const mismatch = await request(client.app, `/api/v1/agent/certificates/${certId}/bundle`, {
       headers: {
         ...bearer(grantedToken),
@@ -887,6 +1107,178 @@ describe('agent enrollment, bundles, and SSE', () => {
     const fresh = await json(mismatch)
     expect(fresh.files.fullchain).toContain('BEGIN CERTIFICATE')
     expect(fresh.checksums.fullchain).toBe(createHash('sha256').update(fresh.files.fullchain).digest('hex'))
+  })
+
+  test('reports silent and multiple hooks, then clears hook results on a hookless deploy', async () => {
+    const command = 'systemctl --no-block try-reload-or-restart nginx.service'
+    const silent = {
+      certificateId: certId,
+      command,
+      exitCode: 0,
+      stdout: '',
+      stderr: '',
+    }
+    const fingerprint = certRepo.activeVersion(client.server.db, certId)!.fingerprint_sha256
+    const certificates = [
+      { certificateId: certId, fingerprint, status: 'deployed' },
+    ]
+    const report = (hooks: Array<typeof silent>) => request(client.app, '/api/v1/agent/status', {
+      method: 'POST',
+      headers: bearer(grantedToken),
+      body: { certificates, hooks },
+    })
+    const detail = async () => (await json(await request(client.app, `/api/v1/admin/hosts/${grantedHostId}`, {
+      cookie: client.cookie,
+    }))).host
+
+    expect((await report([silent])).status).toBe(200)
+    const silentHost = await detail()
+    expect(silentHost.grants[0]).toMatchObject({ lastHookExitCode: 0, lastHookOutput: `$ ${command}` })
+    expect(silentHost.recentEvents).toContainEqual(expect.objectContaining({
+      eventType: 'hook_ok',
+      message: `$ ${command}`,
+    }))
+
+    const firstFailure = '$ check-certificate [exit 2]\npartial output\nvalidation failed'
+    const lastFailure = '$ validate-config [exit 7]\nconfig failed'
+    expect((await report([
+      {
+        ...silent,
+        command: 'check-certificate',
+        exitCode: 2,
+        stdout: '  partial output\n',
+        stderr: '\nvalidation failed  ',
+      },
+      {
+        ...silent,
+        command: 'validate-config',
+        exitCode: 7,
+        stderr: 'config failed',
+      },
+      silent,
+    ])).status).toBe(200)
+    const multiHost = await detail()
+    expect(multiHost.grants[0]).toMatchObject({
+      lastHookExitCode: 7,
+      lastHookOutput: `${firstFailure}\n\n${lastFailure}\n\n$ ${command}`,
+    })
+    expect(multiHost.recentEvents).toEqual(expect.arrayContaining([firstFailure, lastFailure].map(message => (
+      expect.objectContaining({ eventType: 'hook_error', message })
+    ))))
+
+    expect((await report([])).status).toBe(200)
+    expect((await detail()).grants[0]).toMatchObject({
+      appliedFingerprint: fingerprint,
+      lastHookExitCode: null,
+      lastHookOutput: null,
+    })
+  })
+
+  test.each([
+    ['command', 16_385],
+    ['stdout', 262_145],
+    ['stderr', 262_145],
+  ])('rejects oversized hook %s', async (field, length) => {
+    const res = await request(client.app, '/api/v1/agent/status', {
+      method: 'POST',
+      headers: bearer(grantedToken),
+      body: {
+        hooks: [
+          {
+            certificateId: certId,
+            command: 'reload-example',
+            exitCode: 0,
+            [field]: 'x'.repeat(length),
+          },
+        ],
+      },
+    })
+    expect(res.status).toBe(400)
+  })
+
+  test('accepts and truncates CLI hook output containing truncation and timeout notes', async () => {
+    const command = 'c'.repeat(4096)
+    const stdout = 'x'.repeat(65_536)
+    const stderr = 'y'.repeat(65_536)
+    const res = await request(client.app, '/api/v1/agent/status', {
+      method: 'POST',
+      headers: bearer(grantedToken),
+      body: {
+        hooks: [
+          {
+            certificateId: certId,
+            command: `${command}-extra`,
+            exitCode: 124,
+            stdout: `${stdout}\n...[truncated]`,
+            stderr: `${stderr}\n...[truncated]\nHook timed out after 30000ms`,
+          },
+        ],
+      },
+    })
+    expect(res.status).toBe(200)
+    const host = (await json(await request(client.app, `/api/v1/admin/hosts/${grantedHostId}`, {
+      cookie: client.cookie,
+    }))).host
+    expect(host.grants[0]).toMatchObject({
+      lastHookExitCode: 124,
+      lastHookOutput: `$ ${command} [exit 124]\n${stdout}\n${stderr}`,
+    })
+  })
+
+  test('preserves a target deployment error alongside a successful target and hook', async () => {
+    const res = await request(client.app, '/api/v1/agent/status', {
+      method: 'POST',
+      headers: bearer(grantedToken),
+      body: {
+        certificates: [
+          { certificateId: certId, status: 'deploy_error', error: 'Could not install certificate' },
+          { certificateId: certId, status: 'deployed' },
+        ],
+        hooks: [
+          { certificateId: certId, command: 'reload-example', exitCode: 0 },
+        ],
+      },
+    })
+    expect(res.status).toBe(200)
+    const host = (await json(await request(client.app, `/api/v1/admin/hosts/${grantedHostId}`, {
+      cookie: client.cookie,
+    }))).host
+    expect(host.grants[0]).toMatchObject({
+      lastHookExitCode: 1,
+      lastHookOutput: 'Could not install certificate',
+    })
+    expect(host.recentEvents).toContainEqual(expect.objectContaining({
+      eventType: 'hook_ok',
+      message: '$ reload-example',
+    }))
+  })
+
+  test('caps stored hook summaries while retaining individual event messages', async () => {
+    const stdout = 'x'.repeat(65_536)
+    const hooks = Array.from({ length: 5 }, (_, index) => ({
+      certificateId: certId,
+      command: `reload-example-${index}`,
+      exitCode: index === 4
+        ? 7
+        : 0,
+      stdout,
+    }))
+    const res = await request(client.app, '/api/v1/agent/status', {
+      method: 'POST',
+      headers: bearer(grantedToken),
+      body: { hooks },
+    })
+    expect(res.status).toBe(200)
+    const host = (await json(await request(client.app, `/api/v1/admin/hosts/${grantedHostId}`, {
+      cookie: client.cookie,
+    }))).host
+    expect(host.grants[0].lastHookExitCode).toBe(7)
+    expect(host.grants[0].lastHookOutput.length).toBeLessThanOrEqual(256 * 1024)
+    expect(host.grants[0].lastHookOutput).toEndWith('[hook output truncated]')
+    expect(host.recentEvents).toContainEqual(expect.objectContaining({
+      eventType: 'hook_error',
+      message: `$ reload-example-4 [exit 7]\n${stdout}`,
+    }))
   })
 
   test('certificate sync is delivered only to hosts granted that certificate', async () => {
@@ -924,6 +1316,51 @@ describe('agent enrollment, bundles, and SSE', () => {
       await otherReader.cancel()
     }
   }, 20_000)
+})
+
+test('notification and test webhooks time out when the endpoint hangs', async () => {
+  const { client } = await setupClient()
+  const originalTimeout = AbortSignal.timeout.bind(AbortSignal)
+  const timeout = spyOn(AbortSignal, 'timeout').mockImplementation(() => originalTimeout(1))
+  const hangUntilAborted = async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> => {
+    const signal = init?.signal
+    if (!signal)
+      throw new Error('missing webhook timeout signal')
+    return new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    })
+  }
+  const webhookFetch = spyOn(globalThis, 'fetch').mockImplementation(Object.assign(hangUntilAborted, { preconnect: fetch.preconnect }))
+  try {
+    const settings = await request(client.app, '/api/v1/admin/settings', {
+      method: 'PATCH',
+      cookie: client.cookie,
+      body: {
+        webhookUrl: 'https://hooks.example.com/graft',
+        webhookEvents: ['host.apply_failed'],
+      },
+    })
+    expect(settings.status).toBe(200)
+    expect(await sendWebhook(client.server.ctx, 'host.apply_failed', {})).toBe('failed')
+    const res = await request(client.app, '/api/v1/admin/settings/test-webhook', {
+      method: 'POST',
+      cookie: client.cookie,
+    })
+    expect(await json(res)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/timed out/i),
+    })
+    expect(timeout.mock.calls).toEqual([
+      [10_000],
+      [10_000],
+    ])
+    expect(webhookFetch).toHaveBeenCalledTimes(2)
+  }
+  finally {
+    webhookFetch.mockRestore()
+    timeout.mockRestore()
+    stopClient(client)
+  }
 })
 
 describe('scheduled webhooks', () => {

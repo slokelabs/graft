@@ -15,6 +15,8 @@
 | `GRAFT_ADMIN_PASSWORD` | | Bootstrap admin password |
 | `GRAFT_PUBLIC_URL` | | Public base URL, stored in settings at startup |
 
+The Docker image sets `GRAFT_DATA_DIR=/data` and `GRAFT_WEB_DIR=/app/web`.
+
 ## CLI environment variables
 
 | Variable | Default | Description |
@@ -24,6 +26,8 @@
 | `GRAFT_TOKEN` | | Persistent `gft_hst_` host token. Same as `--token` |
 | `GRAFT_TOKEN_FILE` | | File containing the host token. Same as `--token-file` |
 | `GRAFT_ENROLL_TOKEN` | | Enrollment token for `graft enroll`. Same as `--token` |
+
+On Windows, the default config is `%APPDATA%\graft\config.toml`, and state and certificates default to `%LOCALAPPDATA%\graft\{data,certs}`.
 
 ## `graft.toml` reference
 

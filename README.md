@@ -70,11 +70,13 @@ See [Architecture & Security](docs/architecture.md) for the full topology and se
 
 ```bash
 docker run -d --name graft \
-  -p 4000:4000 \
+  -p 127.0.0.1:4000:4000 \
   -v graft-data:/data \
   -e GRAFT_PUBLIC_URL=https://graft.example.com \
   ghcr.io/slokelabs/graft:latest
 ```
+
+Replace `GRAFT_PUBLIC_URL` with your real URL, or omit it for local `http://localhost:4000` testing.
 
 **2. Create a certificate & host token** — Open `http://localhost:4000`, finish admin setup, issue a certificate, add a host, and grab its single-use `gft_enr_` enrollment token.
 

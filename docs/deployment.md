@@ -8,7 +8,7 @@ Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GHCR on tagged
 
 ```bash
 docker run -d --name graft \
-  -p 4000:4000 \
+  -p 127.0.0.1:4000:4000 \
   -v graft-data:/data \
   -e GRAFT_PUBLIC_URL=https://graft.example.com \
   ghcr.io/slokelabs/graft:latest
@@ -45,11 +45,24 @@ docker build -t graft:local .
 
 ### Reverse proxy
 
-Terminate TLS in front of `graft-server` and forward traffic to port `4000`. Disable response buffering on SSE endpoints so admin and agent push events stream immediately, and forward `/.well-known/acme-challenge/` if you use HTTP-01 challenges.
+Terminate TLS in front of `graft-server` and forward traffic to port `4000`. Disable response buffering on SSE endpoints so admin and agent push events stream immediately. Let's Encrypt HTTP-01 always connects on port 80, so proxy `/.well-known/acme-challenge/` there and redirect every other path to HTTPS.
 
 Nginx example:
 
 ```nginx
+server {
+    listen 80;
+    server_name graft.example.com;
+
+    location /.well-known/acme-challenge/ {
+        proxy_pass http://127.0.0.1:4000;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
 server {
     listen 443 ssl http2;
     server_name graft.example.com;
@@ -185,7 +198,7 @@ Services that read these files can only start once they exist, so complete the f
 | `reloadTimeout` | `60s` |
 | `certs.<name>` | `domain` (the attribute name unless `id` is set), `id`, `installPath`, `certFile`, `keyFile`, `chainFile`, `fullchainFile`, `group`, `privateKeyMode`, `certMode`, `reloadServices`, `postRun` |
 
-`reloadServices` runs `systemctl try-reload-or-restart` for each unit, after any `postRun` script. Put other binaries used by `postRun` on the agent path with `extraPackages`.
+`reloadServices` runs `systemctl --no-block try-reload-or-restart` for each unit, after any `postRun` script. Put other binaries used by `postRun` on the agent path with `extraPackages`.
 
 Without `serverUrl`, the agent reads the mutable `configFile` (default `/etc/graft/graft.toml`) written by `graft enroll`.
 

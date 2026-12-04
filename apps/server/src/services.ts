@@ -439,6 +439,7 @@ export async function sendWebhook(
   try {
     await fetch(settings.webhookUrl, {
       method: 'POST',
+      signal: AbortSignal.timeout(10_000),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         event,
@@ -544,22 +545,22 @@ async function emitScheduledWebhooks(ctx: AppContext): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function processDueJobs(ctx: AppContext): Promise<{ renewed: number, failed: number }> {
-  const now = Date.now()
   const settings = settingsRepo.get(ctx.db)
   let renewed = 0
   let failed = 0
   for (;;) {
-    const job = renewalRepo.claimNext(ctx.db, ctx.instanceId, now)
+    const job = renewalRepo.claimNext(ctx.db, ctx.instanceId, Date.now(), ctx.inFlightRenewalJobIds)
     if (!job)
       break
+    ctx.inFlightRenewalJobIds.add(job.id)
     try {
       const cert = certRepo.rowIncludeDeleted(ctx.db, job.certificate_id)
       if (!cert || cert.deleted_at !== null || certRepo.isRevoked(ctx.db, cert.id)) {
-        renewalRepo.complete(ctx.db, job.id, 'done', null)
+        renewalRepo.complete(ctx.db, job, 'done', null)
         continue
       }
       await renewCertificate(ctx, cert)
-      renewalRepo.complete(ctx.db, job.id, 'done', null)
+      renewalRepo.complete(ctx.db, job, 'done', null)
       renewed++
     }
     catch (e) {
@@ -567,10 +568,10 @@ export async function processDueJobs(ctx: AppContext): Promise<{ renewed: number
         ? e.message
         : String(e)
       if (job.attempts >= job.max_attempts) {
-        renewalRepo.complete(ctx.db, job.id, 'failed', message)
+        renewalRepo.complete(ctx.db, job, 'failed', message)
       }
       else {
-        renewalRepo.retryLater(ctx.db, job.id, now + settings.retryBackoffSeconds * 1000, message)
+        renewalRepo.retryLater(ctx.db, job, Date.now() + settings.retryBackoffSeconds * 1000, message)
       }
       failed++
       const cert = certRepo.rowIncludeDeleted(ctx.db, job.certificate_id)
@@ -589,6 +590,9 @@ export async function processDueJobs(ctx: AppContext): Promise<{ renewed: number
         result: 'error',
         payload: { error: message },
       })
+    }
+    finally {
+      ctx.inFlightRenewalJobIds.delete(job.id)
     }
   }
   return { renewed, failed }

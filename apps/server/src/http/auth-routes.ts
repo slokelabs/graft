@@ -1,4 +1,5 @@
 import type { AppContext } from '../context'
+import { isIP } from 'node:net'
 import {
   AuthStatusResponseSchema,
   createId,
@@ -12,58 +13,37 @@ import { clearSession, createSession, resolvePrincipal } from './auth'
 import { ApiError, conflict, tooManyRequests } from './errors'
 import { parseBody } from './validate'
 
-/** Failed logins allowed before the identifier is locked out. */
+/** Login attempts allowed per client IP and identifier in one window. */
 export const LOGIN_FAILURE_LIMIT = 5
-/** How long a locked identifier must wait, in seconds. */
+/** Length of the attempt window in seconds. */
 export const LOGIN_LOCKOUT_SECONDS = 60
+const LOGIN_WINDOW_MS = LOGIN_LOCKOUT_SECONDS * 1000
+const IDENTIFIER_FAILURE_LIMIT = 20
+const MAX_LOGIN_BUCKETS = 10_000
+const LOOPBACK_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
-interface LoginAttempt {
-  failures: number
-  lockedUntil: number
+interface LoginBucket {
+  count: number
+  expiresAt: number
 }
 
-const loginAttempts = new WeakMap<AppContext, Map<string, LoginAttempt>>()
-
-function attemptsFor(ctx: AppContext): Map<string, LoginAttempt> {
-  let attempts = loginAttempts.get(ctx)
-  if (!attempts) {
-    attempts = new Map()
-    loginAttempts.set(ctx, attempts)
-  }
-  return attempts
-}
-
-function rejectIfLoginLocked(ctx: AppContext, identifier: string): void {
-  const attempt = attemptsFor(ctx).get(identifier)
-  if (!attempt || attempt.lockedUntil <= Date.now())
-    return
-  const retryAfter = Math.max(1, Math.ceil((attempt.lockedUntil - Date.now()) / 1000))
-  throw tooManyRequests(retryAfter, 'Too many login attempts')
-}
-
-function recordLoginFailure(ctx: AppContext, identifier: string): never {
-  const attempts = attemptsFor(ctx)
-  const now = Date.now()
-  const previous = attempts.get(identifier)
-  const expired = !previous || (previous.lockedUntil > 0 && previous.lockedUntil <= now)
-  const failures = (expired ? 0 : previous.failures) + 1
-  if (failures >= LOGIN_FAILURE_LIMIT) {
-    attempts.set(identifier, {
-      failures,
-      lockedUntil: now + LOGIN_LOCKOUT_SECONDS * 1000,
-    })
-    throw tooManyRequests(LOGIN_LOCKOUT_SECONDS, 'Too many login attempts')
-  }
-  attempts.set(identifier, { failures, lockedUntil: 0 })
-  throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid credentials')
-}
-
-function clearLoginFailures(ctx: AppContext, identifier: string): void {
-  attemptsFor(ctx).delete(identifier)
+function loginRateLimited(expiresAt: number): ApiError {
+  const retryAfter = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000))
+  return tooManyRequests(retryAfter, 'Too many login attempts')
 }
 
 export function authRoutes(ctx: AppContext): Hono {
   const app = new Hono()
+  const loginAttempts = new Map<string, LoginBucket>()
+  let nextPruneAt = 0
+
+  function getBucket(key: string, now: number): LoginBucket {
+    const bucket = loginAttempts.get(key)
+    if (bucket && bucket.expiresAt > now)
+      return bucket
+    loginAttempts.delete(key)
+    return { count: 0, expiresAt: now + LOGIN_WINDOW_MS }
+  }
 
   app.get('/status', (c) => {
     const principal = resolvePrincipal(ctx, c)
@@ -113,24 +93,82 @@ export function authRoutes(ctx: AppContext): Hono {
 
   app.post('/login', async (c) => {
     const body = await parseBody(c, LoginRequestSchema)
-    rejectIfLoginLocked(ctx, body.identifier)
+    const server = c.env as Pick<Bun.Server<unknown>, 'requestIP'> | undefined
+    const peerIp = server?.requestIP?.(c.req.raw)?.address ?? 'direct'
+    let clientIp = peerIp
+    if (LOOPBACK_PEERS.has(peerIp)) {
+      // An appending reverse proxy puts its client address last.
+      const forwarded = c.req.header('x-forwarded-for') ?? ''
+      const address = forwarded.slice(forwarded.lastIndexOf(',') + 1).trim()
+      if (address.length <= 45 && isIP(address))
+        clientIp = address
+    }
+    const identifier = body.identifier.trim().toLowerCase().slice(0, 256)
+    const clientKey = `ip:${clientIp}|${identifier}`
+    const identifierKey = `identifier:${identifier}`
+    const now = Date.now()
+    if (now >= nextPruneAt) {
+      for (const [key, bucket] of loginAttempts) {
+        if (bucket.expiresAt <= now)
+          loginAttempts.delete(key)
+      }
+      nextPruneAt = now + LOGIN_WINDOW_MS
+    }
+
+    const clientBucket = getBucket(clientKey, now)
+    const identifierBucket = getBucket(identifierKey, now)
+    const blockedUntil = Math.max(
+      clientBucket.count >= LOGIN_FAILURE_LIMIT
+        ? clientBucket.expiresAt
+        : 0,
+      identifierBucket.count >= IDENTIFIER_FAILURE_LIMIT
+        ? identifierBucket.expiresAt
+        : 0,
+    )
+    if (blockedUntil > now)
+      throw loginRateLimited(blockedUntil)
+    // Reserve before password verification yields to other login requests.
+    const clientAttempt = ++clientBucket.count
+    const identifierAttempt = ++identifierBucket.count
+    loginAttempts.set(clientKey, clientBucket)
+    loginAttempts.set(identifierKey, identifierBucket)
+    while (loginAttempts.size > MAX_LOGIN_BUCKETS)
+      loginAttempts.delete(loginAttempts.keys().next().value!)
+
     const row = usersRepo.findByIdentifier(ctx.db, body.identifier)
-    if (!row || row.disabled === 1)
-      recordLoginFailure(ctx, body.identifier)
-    const ok = await Bun.password.verify(body.password, row.password_hash)
-    if (!ok)
-      recordLoginFailure(ctx, body.identifier)
-    clearLoginFailures(ctx, body.identifier)
-    createSession(ctx, c, row.id)
+    const verified = row && row.disabled !== 1 && await Bun.password.verify(body.password, row.password_hash)
+    const current = verified
+      ? usersRepo.findById(ctx.db, row.id)
+      : null
+    if (!current || current.disabled === 1 || current.password_hash !== row?.password_hash) {
+      const limitReachedUntil = Math.max(
+        clientAttempt === LOGIN_FAILURE_LIMIT
+          ? clientBucket.expiresAt
+          : 0,
+        identifierAttempt === IDENTIFIER_FAILURE_LIMIT
+          ? identifierBucket.expiresAt
+          : 0,
+      )
+      if (limitReachedUntil)
+        throw loginRateLimited(limitReachedUntil)
+      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid credentials')
+    }
+    if (loginAttempts.get(clientKey) === clientBucket)
+      loginAttempts.delete(clientKey)
+    if (--identifierBucket.count === 0 && loginAttempts.get(identifierKey) === identifierBucket)
+      loginAttempts.delete(identifierKey)
+    createSession(ctx, c, current.id)
     audit(ctx, {
       actorType: 'user',
-      actorId: row.id,
-      actorName: row.username,
+      actorId: current.id,
+      actorName: current.username,
       event: 'auth.login',
-      sourceIp: c.req.header('x-forwarded-for') ?? null,
+      sourceIp: peerIp === 'direct'
+        ? null
+        : clientIp,
     })
     return c.json({
-      user: mapUser(row),
+      user: mapUser(current),
     })
   })
 
