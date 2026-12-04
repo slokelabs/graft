@@ -1,1 +1,1 @@
-export const AGENT_VERSION = '0.1.0'
+export { GRAFT_VERSION as AGENT_VERSION } from '@graft/contract'

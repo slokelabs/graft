@@ -15,6 +15,7 @@ import {
   createId,
   CreateIssuerRequestSchema,
   CreateTokenRequestSchema,
+  GRAFT_VERSION,
   HostGrantInputSchema,
   RevokeCertificateRequestSchema,
   TOKEN_PREFIXES,
@@ -819,7 +820,7 @@ export function adminRoutes(ctx: AppContext): Hono {
     return c.json({
       settings,
       system: {
-        version: '0.1.0',
+        version: GRAFT_VERSION,
         masterKeySource: ctx.config.masterKeySource,
         dbPath: ctx.config.dbPath,
         uptimeSeconds: Math.floor((Date.now() - ctx.startedAt) / 1000),

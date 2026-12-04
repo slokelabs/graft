@@ -11,6 +11,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { AgentClient } from '../src/client'
 import { sha256Hex } from '../src/deploy'
+import { AGENT_VERSION } from '../src/version'
 
 const CLI_ENTRY = path.resolve(import.meta.dir, '../src/index.ts')
 
@@ -352,7 +353,7 @@ describe('@graft/cli host agent', () => {
     await addLocalHook(configPath, `touch "${markerFile}"`)
     expect((await runCli(['pull', '--config', configPath])).exitCode).toBe(0)
     expect(lastEnrollBody).not.toBeNull()
-    expect(lastEnrollBody?.agentVersion).toBe('0.1.0')
+    expect(lastEnrollBody?.agentVersion).toBe(AGENT_VERSION)
     expect(lastEnrollBody?.platform).toBe(process.platform)
 
     // Config file saved with mode 0600 and persistent host token
