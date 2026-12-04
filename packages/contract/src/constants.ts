@@ -1,3 +1,7 @@
+import rootPkg from '../../../package.json' with { type: 'json' }
+
+export const GRAFT_VERSION: string = rootPkg.version
+
 export const ID_PREFIXES = {
   user: 'usr',
   session: 'sess',

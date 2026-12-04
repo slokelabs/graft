@@ -18,7 +18,7 @@
 let
   mkSource = import ./source.nix { inherit lib; };
   nodeModules = callPackage ./node-modules.nix { };
-  inherit (lib.importJSON (../.. + "/${workspace}/package.json")) version;
+  inherit (lib.importJSON ../../package.json) version;
 in
 stdenvNoCC.mkDerivation (
   {

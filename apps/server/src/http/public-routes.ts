@@ -1,4 +1,5 @@
 import type { AppContext } from '../context'
+import { GRAFT_VERSION } from '@graft/contract'
 import { Hono } from 'hono'
 import { settingsRepo } from '../repo'
 
@@ -269,7 +270,7 @@ function powershellInstallScript(ctx: AppContext): string {
 export function publicRoutes(ctx: AppContext): Hono {
   const app = new Hono()
 
-  app.get('/health', c => c.json({ ok: true, version: '0.1.0' }))
+  app.get('/health', c => c.json({ ok: true, version: GRAFT_VERSION }))
 
   app.get('/.well-known/acme-challenge/:token', (c) => {
     const token = c.req.param('token')
