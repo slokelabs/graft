@@ -20,6 +20,21 @@ export const InstalledFilesSchema = z.object({
   fullchain: z.string().optional(),
 })
 
+export const InstalledFileChecksumsSchema = z.object({
+  key: z.string().optional(),
+  cert: z.string().optional(),
+  chain: z.string().optional(),
+  fullchain: z.string().optional(),
+})
+export type InstalledFileChecksums = z.infer<typeof InstalledFileChecksumsSchema>
+
+export const InstalledPermissionsSchema = z.object({
+  group: z.string().optional(),
+  privateKeyMode: z.string().optional(),
+  certMode: z.string().optional(),
+})
+export type InstalledPermissions = z.infer<typeof InstalledPermissionsSchema>
+
 export const LocalCertStateSchema = z.object({
   certificateId: z.string(),
   /** Fingerprint of the local destination, group, and modes. */
@@ -27,6 +42,8 @@ export const LocalCertStateSchema = z.object({
   /** "cli" when destination or permissions came from `graft pull` flags. */
   source: z.enum(['config', 'cli']).default('config'),
   installedFiles: InstalledFilesSchema.default({}),
+  installedChecksums: InstalledFileChecksumsSchema.optional(),
+  installedPermissions: InstalledPermissionsSchema.optional(),
   name: z.string(),
   commonName: z.string(),
   versionId: z.string().nullable(),

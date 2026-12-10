@@ -5,7 +5,7 @@ import type { LocalCertState, LocalHookResult, LocalState } from '../state'
 import type { DeploymentTarget, TargetOverrides } from '../targets'
 import { AgentClient } from '../client'
 import { loadConfigWithOverrides, parseOctalMode, resolveAuthToken } from '../config'
-import { deployBundleFiles, runReloadHook, verifyBundleChecksums } from '../deploy'
+import { computeTargetChecksums, deployBundleFiles, runReloadHook, verifyBundleChecksums, verifyDeployedFiles } from '../deploy'
 import { parseDurationMs } from '../duration'
 import { shortFingerprint } from '../format'
 import { getCertStateKey, loadState, saveState } from '../state'
@@ -116,9 +116,6 @@ async function pullTarget(
 
   const stateKey = getCertStateKey(grant.certificateId, target.key)
   const existing = context.state.certificates[stateKey]
-  const cachedFingerprint = context.force
-    ? undefined
-    : (existing?.appliedFingerprint ?? undefined)
   const now = Date.now()
   let version = {
     versionId: grant.versionId,
@@ -134,6 +131,8 @@ async function pullTarget(
       targetKey: target.key,
       source: target.source,
       installedFiles: target.files,
+      installedChecksums: existing?.installedChecksums,
+      installedPermissions: existing?.installedPermissions,
       name: grant.name,
       commonName: grant.commonName,
       versionId: version.versionId,
@@ -174,6 +173,23 @@ async function pullTarget(
     return fail(target.conflict)
   }
 
+  let localFilesOk = false
+  let cachedFingerprint: string | undefined
+  if (
+    !context.force
+    && existing?.appliedFingerprint
+    && (!existing.pulledFingerprint || existing.pulledFingerprint === existing.appliedFingerprint)
+  ) {
+    const diskCheck = await verifyDeployedFiles(target, {
+      expectedChecksums: existing.installedChecksums,
+      expectedFingerprint: existing.appliedFingerprint,
+    })
+    localFilesOk = diskCheck.ok
+    if (localFilesOk) {
+      cachedFingerprint = existing.appliedFingerprint
+    }
+  }
+
   let fetched
   try {
     fetched = await context.client.getBundle(context.token, grant.certificateId, cachedFingerprint)
@@ -183,7 +199,10 @@ async function pullTarget(
   }
 
   if (fetched.status === 304) {
-    const fingerprint = cachedFingerprint ?? grant.fingerprint
+    if (!cachedFingerprint) {
+      return fail('Server returned HTTP 304 for an unconditional bundle request')
+    }
+    const fingerprint = cachedFingerprint
     record({
       pulledFingerprint: existing?.pulledFingerprint ?? fingerprint,
       appliedFingerprint: existing?.appliedFingerprint ?? fingerprint,
@@ -248,7 +267,17 @@ async function pullTarget(
     return fail(`Failed to write certificate files: ${errorMessage(err)}`, {
       pulledFingerprint: bundle.fingerprint,
       appliedFingerprint: null,
+      installedChecksums: undefined,
+      installedPermissions: undefined,
     })
+  }
+  const deployedChecksums = computeTargetChecksums(target.files, bundle)
+  const deployedPermissions = {
+    ...(target.group !== undefined
+      ? { group: target.group }
+      : {}),
+    privateKeyMode: target.privateKeyMode,
+    certMode: target.certMode,
   }
 
   // Reload hooks run only after files were actually written.
@@ -278,14 +307,19 @@ async function pullTarget(
   }
 
   const status = hookError ? 'pulled' : 'deployed'
+  const previousApplied = localFilesOk && !context.force && existing?.appliedFingerprint !== bundle.fingerprint
+    ? existing
+    : undefined
   record({
     pulledFingerprint: bundle.fingerprint,
     appliedFingerprint: hookError
-      ? (existing?.appliedFingerprint ?? null)
+      ? (previousApplied?.appliedFingerprint ?? null)
       : bundle.fingerprint,
     lastAppliedAt: hookError
-      ? (existing?.lastAppliedAt ?? null)
+      ? (previousApplied?.lastAppliedAt ?? null)
       : Date.now(),
+    installedChecksums: deployedChecksums,
+    installedPermissions: deployedPermissions,
     lastStatus: status,
     lastError: hookError,
     lastHookResults: hookResults,
