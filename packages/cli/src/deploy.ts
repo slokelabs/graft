@@ -1,7 +1,8 @@
 import type { AgentBundleResponse } from '@graft/contract'
+import type { InstalledFileChecksums } from './state'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { chmod, chown, mkdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { chmod, chown, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { parseOctalMode } from './config'
@@ -292,6 +293,115 @@ export interface TargetFiles {
   cert?: string
   chain?: string
   fullchain?: string
+}
+
+const TARGET_BUNDLE_FILES = {
+  key: 'privateKey',
+  cert: 'certificate',
+  chain: 'chain',
+  fullchain: 'fullchain',
+} as const
+const TARGET_SLOTS = Object.keys(TARGET_BUNDLE_FILES) as Array<keyof TargetFiles>
+
+export function computeTargetChecksums(files: TargetFiles, bundle: AgentBundleResponse): InstalledFileChecksums {
+  const checksums: InstalledFileChecksums = {}
+  for (const slot of TARGET_SLOTS) {
+    if (files[slot] !== undefined) {
+      checksums[slot] = sha256Hex(bundle.files[TARGET_BUNDLE_FILES[slot]])
+    }
+  }
+  return checksums
+}
+
+export async function verifyDeployedFiles(
+  spec: { files: TargetFiles, group?: string, privateKeyMode?: string, certMode?: string },
+  options?: { expectedChecksums?: InstalledFileChecksums, expectedFingerprint?: string | null, allowUnreadableContent?: boolean },
+): Promise<{ ok: boolean, reasons: string[] }> {
+  const slots = TARGET_SLOTS.filter(slot => spec.files[slot] !== undefined)
+  if (slots.length === 0) {
+    return {
+      ok: false,
+      reasons: ['No deployed files configured'],
+    }
+  }
+
+  const reasons: string[] = []
+  const posix = process.platform !== 'win32'
+  let gid: number | undefined
+  if (posix && spec.group !== undefined) {
+    try {
+      gid = resolveGroupId(spec.group)
+    }
+    catch (err) {
+      reasons.push(String(err))
+    }
+  }
+
+  const expectedFingerprint = options?.expectedFingerprint?.toLowerCase()
+  for (const slot of slots) {
+    const file = spec.files[slot]!
+    let info
+    try {
+      info = await stat(file)
+    }
+    catch (err) {
+      const code = (err as NodeJS.ErrnoException).code
+      if (!options?.allowUnreadableContent || (code !== 'EACCES' && code !== 'EPERM')) {
+        reasons.push(`Cannot stat ${file} (${code ?? String(err)})`)
+      }
+      continue
+    }
+    if (!info.isFile()) {
+      reasons.push(`${file} is not a regular file`)
+      continue
+    }
+
+    if (posix) {
+      const expectedMode = slot === 'key'
+        ? spec.privateKeyMode
+        : spec.certMode
+      if (expectedMode !== undefined && (info.mode & 0o777) !== parseOctalMode(expectedMode)) {
+        reasons.push(`${file} has mode 0${(info.mode & 0o777).toString(8).padStart(3, '0')} (expected ${expectedMode})`)
+      }
+      if (gid !== undefined && info.gid !== gid) {
+        reasons.push(`${file} has GID ${info.gid} (expected ${gid})`)
+      }
+    }
+
+    let content
+    try {
+      content = await readFile(file, 'utf8')
+    }
+    catch (err) {
+      const code = (err as NodeJS.ErrnoException).code
+      if (!options?.allowUnreadableContent || (code !== 'EACCES' && code !== 'EPERM')) {
+        reasons.push(`Cannot read ${file} (${code ?? String(err)})`)
+      }
+      continue
+    }
+
+    const expectedChecksum = options?.expectedChecksums?.[slot]
+    if (expectedChecksum !== undefined) {
+      if (sha256Hex(content) !== normalizeChecksum(expectedChecksum)) {
+        reasons.push(`${file} has a checksum mismatch`)
+      }
+    }
+    else if (slot !== 'chain' && content.trim().length === 0) {
+      reasons.push(`${file} is empty`)
+    }
+    else if ((slot === 'cert' || slot === 'fullchain') && expectedFingerprint && /^sha256:[0-9a-f]{64}$/.test(expectedFingerprint)) {
+      const pem = /-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/.exec(content)
+      const base64 = pem?.[1]?.replace(/\s/g, '')
+      const der = base64 && /^[a-z0-9+/]+={0,2}$/i.test(base64)
+        ? Buffer.from(base64, 'base64')
+        : undefined
+      if (!der?.length || `sha256:${createHash('sha256').update(der).digest('hex')}` !== expectedFingerprint) {
+        reasons.push(`${file} has a certificate fingerprint mismatch`)
+      }
+    }
+  }
+
+  return { ok: reasons.length === 0, reasons }
 }
 
 export interface DeploymentSpec {

@@ -1,4 +1,5 @@
 import type { CliConfigOverrides, LoadedConfig } from '../config'
+import type { TargetPlan } from '../targets'
 import { constants as fsConstants } from 'node:fs'
 import { access, stat } from 'node:fs/promises'
 import path from 'node:path'
@@ -11,8 +12,9 @@ import {
   resolveAuthToken,
   resolveConfigPath,
 } from '../config'
-import { resolveGroupId } from '../deploy'
-import { describeRule, planTargets } from '../targets'
+import { resolveGroupId, verifyDeployedFiles } from '../deploy'
+import { loadState } from '../state'
+import { describeRule, indexDeploymentTargets, planTargets, planTrackedTargets } from '../targets'
 
 export interface DoctorCheck {
   name: string
@@ -140,6 +142,45 @@ function checkGroup(group: string): DoctorCheck {
   }
 }
 
+async function checkDeployedCertificates(config: LoadedConfig['config'], plan?: TargetPlan): Promise<DoctorCheck | undefined> {
+  const name = 'Deployed certificates'
+  let state
+  try {
+    state = await loadState(config.data_dir)
+  }
+  catch (err) {
+    return {
+      name,
+      status: 'warn',
+      detail: `Could not read local state: ${err instanceof Error
+        ? err.message
+        : String(err)}`,
+    }
+  }
+  const tracked = Object.entries(state.certificates).filter(([, local]) => local.appliedFingerprint)
+  if (tracked.length === 0) {
+    return
+  }
+
+  const plannedTargets = indexDeploymentTargets(plan ?? planTrackedTargets(config, state))
+  const drifted: string[] = []
+  for (const [key, local] of tracked) {
+    const spec = plannedTargets.get(key) ?? { files: local.installedFiles, ...local.installedPermissions }
+    const diskCheck = await verifyDeployedFiles(spec, {
+      expectedChecksums: local.installedChecksums,
+      expectedFingerprint: local.appliedFingerprint,
+      allowUnreadableContent: true,
+    })
+    if (!diskCheck.ok) {
+      drifted.push(`${local.commonName} (${local.installPath}): ${diskCheck.reasons.join(', ')}`)
+    }
+  }
+
+  return drifted.length > 0
+    ? { name, status: 'warn', detail: `${drifted.join('; ')}. Run graft pull to restore deployed files.` }
+    : { name, status: 'pass', detail: `${tracked.length} applied target(s) verified` }
+}
+
 export async function executeDoctor(options: CliConfigOverrides = {}): Promise<DoctorResult> {
   const checks: DoctorCheck[] = []
 
@@ -259,6 +300,7 @@ export async function executeDoctor(options: CliConfigOverrides = {}): Promise<D
     }
   }
 
+  let plan: TargetPlan | undefined
   if (token) {
     try {
       const agentConfig = await client.getConfig(token)
@@ -267,7 +309,7 @@ export async function executeDoctor(options: CliConfigOverrides = {}): Promise<D
         status: 'pass',
         detail: `Authenticated as host "${agentConfig.host.name}" (${agentConfig.host.id}), ${agentConfig.certificates.length} grant(s)`,
       })
-      const plan = planTargets(config, agentConfig.certificates)
+      plan = planTargets(config, agentConfig.certificates)
       for (const target of [
         ...plan.targets.values(),
       ].flat()) {
@@ -315,6 +357,11 @@ export async function executeDoctor(options: CliConfigOverrides = {}): Promise<D
       status: res.ok ? 'pass' : 'fail',
       detail: res.detail,
     })
+  }
+
+  const deployedCheck = await checkDeployedCertificates(config, plan)
+  if (deployedCheck) {
+    checks.push(deployedCheck)
   }
 
   const ok = checks.every(c => c.status !== 'fail')

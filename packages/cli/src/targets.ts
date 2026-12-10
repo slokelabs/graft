@@ -1,10 +1,12 @@
 import type { AgentCertManifestEntry } from '@graft/contract'
 import type { CertificateOverride, GraftConfig } from './config'
 import type { DeploymentSpec, TargetFiles } from './deploy'
+import type { LocalState } from './state'
 import path from 'node:path'
 import { certificateCoversHostname, normalizeDnsName } from '@graft/contract'
 import { expandHome, parseOctalMode } from './config'
 import { sanitizeCommonName, sha256Hex } from './deploy'
+import { getCertStateKey } from './state'
 
 export type GrantIdentity = Pick<AgentCertManifestEntry, 'certificateId' | 'commonName' | 'subjectAltNames'>
 
@@ -40,6 +42,30 @@ export interface DeploymentTarget extends DeploymentSpec {
 export interface TargetPlan {
   targets: Map<string, DeploymentTarget[]>
   unmatchedRules: CertificateOverride[]
+}
+
+export function indexDeploymentTargets(plan: TargetPlan): Map<string, DeploymentTarget> {
+  const indexed = new Map<string, DeploymentTarget>()
+  for (const [certId, targets] of plan.targets) {
+    for (const target of targets) {
+      indexed.set(getCertStateKey(certId, target.key), target)
+    }
+  }
+  return indexed
+}
+
+export function planTrackedTargets(config: GraftConfig, state: LocalState): TargetPlan {
+  const grants = new Map<string, GrantIdentity>()
+  for (const { certificateId, commonName } of Object.values(state.certificates)) {
+    grants.set(certificateId, {
+      certificateId,
+      commonName,
+      subjectAltNames: [commonName],
+    })
+  }
+  return planTargets(config, [
+    ...grants.values(),
+  ])
 }
 
 /**

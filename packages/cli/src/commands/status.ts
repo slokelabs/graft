@@ -3,9 +3,10 @@ import type { CliConfigOverrides } from '../config'
 import type { LocalCertState } from '../state'
 import { AgentClient } from '../client'
 import { isStdinConfigPath, loadConfigWithOverrides, resolveAuthToken } from '../config'
+import { verifyDeployedFiles } from '../deploy'
 import { formatTable, formatTimestamp, shortFingerprint } from '../format'
 import { getCertStateKey, loadState } from '../state'
-import { matchGrants, planTargets } from '../targets'
+import { indexDeploymentTargets, matchGrants, planTargets, planTrackedTargets } from '../targets'
 
 export interface StatusOptions extends CliConfigOverrides {
   json?: boolean
@@ -22,6 +23,7 @@ export interface CertificateStatusRow {
   syncState:
     | 'in_sync'
     | 'behind'
+    | 'drifted'
     | 'deploy_error'
     | 'hook_error'
     | 'not_pulled'
@@ -76,6 +78,9 @@ export async function executeStatus(options: StatusOptions = {}): Promise<Status
   const grants = serverConfig?.certificates ?? []
   const serverGrants = new Map(grants.map(grant => [grant.certificateId, grant]))
   const plan = planTargets(config, grants)
+  const plannedTargets = indexDeploymentTargets(serverReachable
+    ? plan
+    : planTrackedTargets(config, state))
 
   // One entry per certificate and destination.
   const entries = new Map<string, { certId: string, local?: LocalCertState, installPath: string }>()
@@ -100,7 +105,7 @@ export async function executeStatus(options: StatusOptions = {}): Promise<Status
 
   const rows: CertificateStatusRow[] = []
 
-  for (const { certId, local, installPath } of entries.values()) {
+  for (const [key, { certId, local, installPath }] of entries) {
     const grant = serverGrants.get(certId)
 
     const commonName = grant?.commonName ?? local?.commonName ?? certId
@@ -133,6 +138,18 @@ export async function executeStatus(options: StatusOptions = {}): Promise<Status
     }
     else {
       syncState = local?.appliedFingerprint ? 'unknown' : 'not_pulled'
+    }
+
+    if (local?.appliedFingerprint && (syncState === 'in_sync' || syncState === 'unknown')) {
+      const spec = plannedTargets.get(key) ?? { files: local.installedFiles, ...local.installedPermissions }
+      const diskCheck = await verifyDeployedFiles(spec, {
+        expectedChecksums: local.installedChecksums,
+        expectedFingerprint: local.appliedFingerprint,
+        allowUnreadableContent: true,
+      })
+      if (!diskCheck.ok) {
+        syncState = 'drifted'
+      }
     }
 
     rows.push({
